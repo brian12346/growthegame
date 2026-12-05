@@ -1,8 +1,14 @@
-# Netlify deploys Next.js with its OpenNext adapter automatically; no plugin
-# needs to be installed or pinned. See README.md > Deploying.
+# Build settings for Netlify. See README.md > Deploying.
 [build]
   command = "npm run build"
   publish = ".next"
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Netlify's Next.js runtime (OpenNext). Netlify normally adds this on its own,
+# but only for projects it detected as Next.js when they were created, so we
+# list it explicitly. Without it, Netlify serves .next as static files and
+# every page is a 404.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
