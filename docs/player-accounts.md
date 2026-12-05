@@ -84,6 +84,12 @@ In [Google Cloud Console](https://console.cloud.google.com):
      (Supabase shows the exact URL on its Google provider page)
 6. Copy the client ID and client secret.
 7. **Audience → Publish app**, so anyone (not only test users) can sign in.
+8. Optional but recommended: to make Google's sign in screen say "Grow the
+   Game" instead of the Supabase address, fill in **Branding** with the home
+   page, `https://growthegame.tennis/privacy` and `https://growthegame.tennis/terms`,
+   verify `growthegame.tennis` in [Google Search Console](https://search.google.com/search-console),
+   then click **Verify branding**. (A Supabase custom domain such as
+   `auth.growthegame.tennis` also fixes it, on a paid plan.)
 
 Then in Supabase: **Authentication → Sign In / Providers → Google**, turn it
 on and paste the client ID and secret.

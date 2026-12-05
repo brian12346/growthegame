@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import AccountsOff from "@/components/players/AccountsOff";
 import { safeNext } from "@/lib/safe-next";
@@ -103,6 +104,11 @@ async function SignInForms({ searchParams }: { searchParams: PageProps<"/signin"
         </button>
         <p className="text-xs text-gray-500">No password needed. New here? This creates your account.</p>
       </form>
+      <p className="text-xs text-gray-500">
+        By signing in you agree to our{" "}
+        <Link href="/terms" className="underline">terms</Link> and{" "}
+        <Link href="/privacy" className="underline">privacy policy</Link>.
+      </p>
     </div>
   );
 }
