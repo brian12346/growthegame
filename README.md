@@ -38,7 +38,7 @@ publishable key. Maintainers can share these; they only grant read access.
 | Styling | [Tailwind CSS](https://tailwindcss.com) |
 | Map | [MapLibre GL JS](https://maplibre.org) with free [OpenFreeMap](https://openfreemap.org) tiles (no API key) |
 | Data | [Supabase](https://supabase.com) Postgres + PostGIS, read through `src/lib/data.ts` |
-| Hosting | [Vercel](https://vercel.com) |
+| Hosting | [Netlify](https://www.netlify.com) (Next.js runtime, zero config) |
 
 ```
 src/
@@ -61,6 +61,21 @@ data/sample-facilities.json  Sample data used when no database is configured
   location, `access` (public, school, club, residential, private, unknown),
   court counts, lights, surfaces, fees and links.
 - **courts**: individual courts from OpenStreetMap, linked to a facility.
+
+## Deploying
+
+The site is hosted on Netlify, which detects Next.js and sets up its
+[Next.js runtime](https://docs.netlify.com/frameworks/next-js/overview/)
+automatically. `netlify.toml` only pins the build command and Node version.
+
+1. In Netlify, choose **Add new project → Import an existing project → GitHub**
+   and pick this repository. Netlify reads the settings from `netlify.toml`.
+2. Under **Project configuration → Environment variables**, add
+   `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (scopes: Builds and Functions).
+   Without them the deployed site shows the Rhode Island sample data.
+3. Deploy. Every pull request then gets a deploy preview link.
+4. Custom domain: **Domain management → Add a domain** → `growthegame.tennis`,
+   then follow Netlify's DNS instructions at your registrar.
 
 ## License
 

@@ -30,6 +30,7 @@ works in sample mode.
 2. Keep PRs focused: one feature or fix per PR.
 3. Run `npm run lint`, `npm run typecheck` and `npm run build` before pushing (CI runs them too).
 4. For UI changes, add a screenshot (desktop and mobile) to the PR description.
+   Netlify also posts a deploy preview link on each PR.
 5. Never commit secrets. `.env*` files are git-ignored except `.env.example`.
 
 ## Code guidelines
