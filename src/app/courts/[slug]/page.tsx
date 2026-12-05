@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import MiniMap from "@/components/MiniMap";
+import PlayersHere from "@/components/players/PlayersHere";
 import {
   getCourtsForFacility,
   getFacilityBySlug,
@@ -110,6 +111,10 @@ async function CourtDetails({ params }: { params: PageProps<"/courts/[slug]">["p
 
         <Facts f={f} />
       </div>
+
+      <Suspense fallback={null}>
+        <PlayersHere facilityId={f.id} slug={f.slug} />
+      </Suspense>
 
       <Suspense fallback={null}>
         <Nearby f={f} />

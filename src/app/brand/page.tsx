@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Logo, { LogoMark, Wordmark } from "@/components/brand/Logo";
-import SiteFooter from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
   title: "Brand kit",
@@ -136,7 +135,6 @@ export default function BrandPage() {
           </div>
         </div>
       </Section>
-      <SiteFooter />
     </main>
   );
 }

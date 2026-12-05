@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Logo from "@/components/brand/Logo";
+import { accountsEnabled } from "@/lib/supabase-server";
 
 export default function SiteFooter() {
   return (
@@ -15,6 +16,9 @@ export default function SiteFooter() {
           <p className="font-semibold text-white">Play</p>
           <ul className="mt-2 space-y-1.5">
             <li><Link href="/courts" className="hover:text-optic">Find courts</Link></li>
+            {accountsEnabled() && (
+              <li><Link href="/players" className="hover:text-optic">Find players</Link></li>
+            )}
             <li><Link href="/#mission" className="hover:text-optic">Our mission</Link></li>
             <li><Link href="/brand" className="hover:text-optic">Brand kit</Link></li>
           </ul>
@@ -36,9 +40,13 @@ export default function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-6xl px-6 py-4 text-xs text-white/50">
-          Open source under the Apache 2.0 license. Court data © OpenStreetMap contributors.
-        </p>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-4 text-xs text-white/50">
+          <p>Open source under the Apache 2.0 license. Court data © OpenStreetMap contributors.</p>
+          <nav className="flex gap-4">
+            <Link href="/privacy" className="hover:text-optic">Privacy</Link>
+            <Link href="/terms" className="hover:text-optic">Terms</Link>
+          </nav>
+        </div>
       </div>
     </footer>
   );

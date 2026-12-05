@@ -2,7 +2,7 @@ import Link from "next/link";
 import CourtLines from "@/components/brand/CourtLines";
 import { LogoMark } from "@/components/brand/Logo";
 import HeroSearch from "@/components/HeroSearch";
-import SiteFooter from "@/components/SiteFooter";
+import { accountsEnabled } from "@/lib/supabase-server";
 
 const GITHUB = "https://github.com/brian12346/growthegame";
 
@@ -14,7 +14,6 @@ export default function Home() {
       <Mission />
       <Principles />
       <BuildWithUs />
-      <SiteFooter />
     </main>
   );
 }
@@ -86,6 +85,14 @@ const PILLARS: {
 ];
 
 function WhatYouCanDo() {
+  // Partner finding is live wherever player accounts are configured.
+  const pillars = accountsEnabled()
+    ? PILLARS.map((p) =>
+        p.title === "Find a partner"
+          ? { ...p, eyebrow: "Live now", live: true, cta: { label: "Find players", href: "/players" } }
+          : p,
+      )
+    : PILLARS;
   return (
     <section className="bg-white">
       <div className="mx-auto max-w-6xl px-6 py-16 md:py-24">
@@ -94,7 +101,7 @@ function WhatYouCanDo() {
         </h2>
         {/* Wire each "coming soon" card to its page as it ships. */}
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {PILLARS.map((p) => (
+          {pillars.map((p) => (
             <Card
               key={p.title}
               eyebrow={p.eyebrow}

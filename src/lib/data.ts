@@ -234,6 +234,7 @@ function pickFacilities(rows: FacilitySummary[], term: string): FacilityResult[]
     .slice(0, 6)
     .map((f) => ({
       kind: "facility",
+      id: f.id,
       label: f.name as string,
       sublabel: [f.city, f.state].filter(Boolean).join(", "),
       slug: f.slug,

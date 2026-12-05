@@ -19,6 +19,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Grow the Game project notes
 
 - Read `README.md` and `CONTRIBUTING.md` first.
-- All data access goes through `src/lib/data.ts`; every function must also work in sample-data mode (no env vars).
+- Court data access goes through `src/lib/data.ts`; every function must also work in sample-data mode (no env vars).
+- Player account data goes through `src/lib/players.ts`, which runs as the signed-in player so row level security applies. Account features are off unless `ACCOUNTS_ENABLED=true` (see `docs/player-accounts.md`).
 - Never commit secrets; only the Supabase publishable key is used, via env vars.
 - Check changes with `npm run lint`, `npm run typecheck` and `npm run build`.
