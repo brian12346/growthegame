@@ -16,7 +16,7 @@ export default function AccountsOff() {
         </a>{" "}
         to set them up.
       </p>
-      <Link href="/" className="mt-3 inline-block font-semibold underline">
+      <Link href="/courts" className="mt-3 inline-block font-semibold underline">
         Find courts instead
       </Link>
     </div>

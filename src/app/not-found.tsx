@@ -6,7 +6,7 @@ export default function NotFound() {
       <h1 className="text-2xl font-bold">We couldn&apos;t find that court</h1>
       <p className="mt-2 text-gray-600">It may have moved or been merged with another listing.</p>
       <Link
-        href="/"
+        href="/courts"
         className="mt-6 inline-block rounded-full bg-green-700 px-5 py-2 font-semibold text-white hover:bg-green-800"
       >
         Find courts near you
