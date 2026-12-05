@@ -73,7 +73,9 @@ automatically. `netlify.toml` only pins the build command and Node version.
 2. Under **Project configuration → Environment variables**, add
    `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (scopes: Builds and Functions).
    Without them the deployed site shows the Rhode Island sample data.
-3. Deploy. Every pull request then gets a deploy preview link.
+3. Deploy. Every pull request then gets a deploy preview link, posted on the
+   PR as a comment and a check. A PR opened before the site was connected gets
+   its first preview on its next push.
 4. Custom domain: **Domain management → Add a domain** → `growthegame.tennis`,
    then follow Netlify's DNS instructions at your registrar.
 
