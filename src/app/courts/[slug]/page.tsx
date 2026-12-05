@@ -43,7 +43,7 @@ export async function generateMetadata(props: PageProps<"/courts/[slug]">): Prom
 export default function CourtPage(props: PageProps<"/courts/[slug]">) {
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 md:py-10">
-      <Link href="/" className="text-sm text-green-700 hover:underline">
+      <Link href="/courts" className="text-sm text-green-700 hover:underline">
         ← Back to the map
       </Link>
       <Suspense fallback={<CourtSkeleton />}>

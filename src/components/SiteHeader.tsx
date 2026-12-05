@@ -1,24 +1,28 @@
 import Link from "next/link";
+import Logo from "@/components/brand/Logo";
 
 export default function SiteHeader() {
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b border-gray-200 bg-white px-4">
-      <Link href="/" className="flex items-center gap-2 font-bold tracking-tight text-gray-900">
-        <span aria-hidden className="text-xl">🎾</span>
-        <span>Grow the Game</span>
+    <header className="flex h-14 shrink-0 items-center justify-between border-b border-court/10 bg-white px-4">
+      <Link href="/" aria-label="Grow the Game home" className="text-lg">
+        <Logo markClassName="h-8 w-8" />
       </Link>
-      <nav className="flex items-center gap-4 text-sm text-gray-600">
-        <Link href="/" className="hover:text-gray-900">
+      <nav className="flex items-center gap-4 text-sm font-medium text-ink/70">
+        <Link href="/courts" className="hover:text-court">
           Find courts
+        </Link>
+        <Link href="/#mission" className="hidden hover:text-court sm:inline">
+          Our mission
         </Link>
         <a
           href="https://github.com/brian12346/growthegame"
-          className="hover:text-gray-900"
+          className="hidden hover:text-court sm:inline"
           target="_blank"
           rel="noreferrer"
         >
           Contribute
         </a>
+        {/* Sign-in / account menu slots in here once user accounts land. */}
       </nav>
     </header>
   );

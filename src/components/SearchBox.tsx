@@ -5,9 +5,11 @@ import type { SearchResult } from "@/lib/types";
 
 interface Props {
   onPick: (result: SearchResult) => void;
+  /** "lg" is the big hero version on the home page. */
+  size?: "md" | "lg";
 }
 
-export default function SearchBox({ onPick }: Props) {
+export default function SearchBox({ onPick, size = "md" }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [open, setOpen] = useState(false);
@@ -93,14 +95,18 @@ export default function SearchBox({ onPick }: Props) {
               setOpen(false);
             }
           }}
-          className="w-full rounded-full border border-gray-300 bg-white px-4 py-2 text-sm shadow-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-600/30"
+          className={`w-full rounded-full border border-gray-300 bg-white shadow-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-600/30 ${
+            size === "lg"
+              ? "border-transparent px-6 py-4 text-base text-ink focus:ring-4 focus:ring-optic/60"
+              : "px-4 py-2 text-sm"
+          }`}
         />
       </form>
       {open && query.trim().length >= 2 && (
         <ul
           id={listId}
           role="listbox"
-          className="absolute z-20 mt-1 max-h-80 w-full overflow-auto rounded-xl border border-gray-200 bg-white py-1 text-sm shadow-lg"
+          className="absolute z-20 mt-1 max-h-80 w-full overflow-auto rounded-xl border border-gray-200 bg-white py-1 text-left text-sm text-ink shadow-lg"
         >
           {shown.length === 0 && (
             <li className="px-4 py-2 text-gray-500">No matches yet. Try a nearby city.</li>

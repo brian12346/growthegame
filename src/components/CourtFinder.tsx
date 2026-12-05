@@ -20,13 +20,14 @@ import type { Access, BBox, FacilitySummary, SearchResult } from "@/lib/types";
 interface Props {
   initialView: { lat: number; lng: number; zoom: number };
   sampleMode: boolean;
+  locateOnLoad?: boolean;
 }
 
 type LatLng = { lat: number; lng: number };
 
 const LIST_LIMIT = 50;
 
-export default function CourtFinder({ initialView, sampleMode }: Props) {
+export default function CourtFinder({ initialView, sampleMode, locateOnLoad = false }: Props) {
   const [facilities, setFacilities] = useState<FacilitySummary[]>([]);
   const [truncated, setTruncated] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -87,6 +88,13 @@ export default function CourtFinder({ initialView, sampleMode }: Props) {
       ?.querySelector(`[data-id="${selectedId}"]`)
       ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [selectedId]);
+
+  // /courts?near=me (from the home page) asks for the user's location on load.
+  useEffect(() => {
+    if (locateOnLoad) locate();
+    // Run once on load only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function locate() {
     if (!navigator.geolocation) {
