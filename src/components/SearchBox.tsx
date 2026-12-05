@@ -14,11 +14,13 @@ export default function SearchBox({ onPick }: Props) {
   const [active, setActive] = useState(-1);
   const listId = useId();
   const wrapper = useRef<HTMLDivElement>(null);
+  // The text we put in the box after a pick; don't search for it again.
+  const picked = useRef<string | null>(null);
   const shown = query.trim().length >= 2 ? results : [];
 
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 2) return;
+    if (q.length < 2 || query === picked.current) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
@@ -49,6 +51,7 @@ export default function SearchBox({ onPick }: Props) {
   }, []);
 
   function pick(r: SearchResult) {
+    picked.current = r.label;
     setQuery(r.label);
     setOpen(false);
     onPick(r);
@@ -119,7 +122,10 @@ export default function SearchBox({ onPick }: Props) {
                 <span>
                   <span aria-hidden>📍 </span>
                   {r.label}
-                  <span className="text-gray-500"> · {r.count} places</span>
+                  <span className="text-gray-500">
+                    {" "}
+                    · {r.count} {r.count === 1 ? "place" : "places"}
+                  </span>
                 </span>
               ) : (
                 <span>

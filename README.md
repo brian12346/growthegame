@@ -66,7 +66,8 @@ data/sample-facilities.json  Sample data used when no database is configured
 
 The site is hosted on Netlify, which detects Next.js and sets up its
 [Next.js runtime](https://docs.netlify.com/frameworks/next-js/overview/)
-automatically. `netlify.toml` only pins the build command and Node version.
+`netlify.toml` sets the build command and Node version, and enables the
+Next.js runtime plugin explicitly (without it every page is a 404).
 
 1. In Netlify, choose **Add new project → Import an existing project → GitHub**
    and pick this repository. Netlify reads the settings from `netlify.toml`.
