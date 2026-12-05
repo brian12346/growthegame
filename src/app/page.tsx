@@ -26,7 +26,7 @@ function Hero() {
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_40%,#1f7a5c_0%,transparent_60%)] opacity-60" />
         <CourtLines className="absolute top-1/2 left-1/2 w-[160%] max-w-none -translate-x-1/2 -translate-y-1/2 -rotate-12 text-white/10 md:left-[72%] md:w-[95%]" />
-        <LogoMark className="absolute top-[18%] right-[10%] hidden h-24 w-24 rotate-12 drop-shadow-2xl md:block lg:right-[16%] lg:h-32 lg:w-32" />
+        <LogoMark className="absolute top-[14%] right-[10%] hidden h-32 w-32 rotate-6 drop-shadow-2xl md:block lg:right-[16%] lg:h-44 lg:w-44" />
       </div>
 
       <div className="mx-auto max-w-6xl px-6 pt-16 pb-20 md:pt-24 md:pb-28">

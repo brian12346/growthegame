@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 const COLORS = [
   { name: "Court Green", token: "court", hex: "#0E3B2E", use: "Primary. Dark sections, headings, buttons on light.", dark: true },
   { name: "Optic Yellow", token: "optic", hex: "#DCF34A", use: "The ball. Highlights and the main button on dark." },
-  { name: "Sprout", token: "sprout", hex: "#2FA66A", use: "Growth. Small accents, eyebrows, the logo's leaf." },
+  { name: "Sprout", token: "sprout", hex: "#2FA66A", use: "Growth. Small accents, eyebrows, the logo's stem and leaves." },
   { name: "Clay", token: "clay", hex: "#C65D3B", use: "Warm accent. Use sparingly.", dark: true },
   { name: "Chalk", token: "chalk", hex: "#F6F4EC", use: "Warm off-white for alternating sections and cards." },
   { name: "Ink", token: "ink", hex: "#10201A", use: "Body text.", dark: true },
@@ -46,7 +46,7 @@ export default function BrandPage() {
         </div>
       </section>
 
-      <Section title="Logo" intro="A tennis ball with a sprout growing from its seam: the game, growing. The word “the” is set lighter and in the accent color.">
+      <Section title="Logo" intro="A young plant whose bloom is a tennis ball: the game, growing. The word “the” is set lighter and in the accent color.">
         <div className="grid gap-4 md:grid-cols-2">
           <div className="flex h-48 items-center justify-center rounded-3xl border border-court/10 bg-white text-3xl">
             <Logo markClassName="h-14 w-14" />
@@ -63,7 +63,7 @@ export default function BrandPage() {
           </div>
         </div>
         <p className="mt-4 text-sm text-ink/60">
-          Give the logo room to breathe, keep the ball yellow, and don&apos;t stretch, outline or
+          Give the logo room to breathe, keep the ball yellow and the plant green, and don&apos;t stretch, outline or
           recolor it.
         </p>
       </Section>
