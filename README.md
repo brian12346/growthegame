@@ -1,0 +1,87 @@
+# Grow the Game 🎾
+
+**Find a tennis court near you.** Grow the Game is a free, open-source map of
+tennis courts across the USA, live at [growthegame.tennis](https://growthegame.tennis).
+
+- **Find courts near me:** a map and list of courts around you, your city or a zip code.
+- **Court pages:** number of courts, lights, surface, fees, booking links and directions.
+- **Open data:** court locations come from [OpenStreetMap](https://www.openstreetmap.org),
+  so anyone can fix a mistake at the source.
+
+Contributions are very welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Run it locally
+
+You need [Node.js](https://nodejs.org) 20.9 or newer.
+
+```bash
+git clone https://github.com/brian12346/growthegame.git
+cd growthegame
+npm install
+npm run dev
+```
+
+Open <http://localhost:3000>. With no configuration the site uses a bundled
+sample of real data (every court in Rhode Island), so you can work on
+everything without a database account.
+
+### Using the full database (optional)
+
+Copy `.env.example` to `.env.local` and fill in the Supabase URL and
+publishable key. Maintainers can share these; they only grant read access.
+
+## How it's built
+
+| Piece | Choice |
+| --- | --- |
+| Framework | [Next.js](https://nextjs.org) (App Router, Cache Components) + TypeScript |
+| Styling | [Tailwind CSS](https://tailwindcss.com) |
+| Map | [MapLibre GL JS](https://maplibre.org) with free [OpenFreeMap](https://openfreemap.org) tiles (no API key) |
+| Data | [Supabase](https://supabase.com) Postgres + PostGIS, read through `src/lib/data.ts` |
+| Hosting | [Netlify](https://www.netlify.com) (Next.js runtime, zero config) |
+
+```
+src/
+  app/
+    page.tsx                 "Find courts near me" (map + list)
+    courts/[slug]/page.tsx   Court detail page
+    api/facilities/route.ts  Courts inside a map area (bbox)
+    api/search/route.ts      City / zip / name search
+  components/                Map, search box, list
+  lib/
+    data.ts                  All data access (Supabase or sample data)
+    facility.ts              Shared helpers (labels, colors, distance)
+    types.ts                 Data types
+data/sample-facilities.json  Sample data used when no database is configured
+```
+
+### Data model
+
+- **facilities**: a place with tennis courts (a park, school, club…), with
+  location, `access` (public, school, club, residential, private, unknown),
+  court counts, lights, surfaces, fees and links.
+- **courts**: individual courts from OpenStreetMap, linked to a facility.
+
+## Deploying
+
+The site is hosted on Netlify, which detects Next.js and sets up its
+[Next.js runtime](https://docs.netlify.com/frameworks/next-js/overview/)
+automatically. `netlify.toml` only pins the build command and Node version.
+
+1. In Netlify, choose **Add new project → Import an existing project → GitHub**
+   and pick this repository. Netlify reads the settings from `netlify.toml`.
+2. Under **Project configuration → Environment variables**, add
+   `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (scopes: Builds and Functions).
+   Without them the deployed site shows the Rhode Island sample data.
+3. Deploy. Every pull request then gets a deploy preview link, posted on the
+   PR as a comment and a check. A PR opened before the site was connected gets
+   its first preview on its next push.
+4. Custom domain: **Domain management → Add a domain** → `growthegame.tennis`,
+   then follow Netlify's DNS instructions at your registrar.
+
+## License
+
+Code: [Apache 2.0](LICENSE).
+Court data: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
+available under the [Open Database License](https://opendatacommons.org/licenses/odbl/).
+Map tiles: [OpenFreeMap](https://openfreemap.org), © OpenMapTiles, data from OpenStreetMap.

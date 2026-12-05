@@ -1,0 +1,8 @@
+# Netlify deploys Next.js with its OpenNext adapter automatically; no plugin
+# needs to be installed or pinned. See README.md > Deploying.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
