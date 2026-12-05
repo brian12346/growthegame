@@ -17,6 +17,8 @@ export default function SiteFooter() {
             <li><Link href="/courts" className="hover:text-optic">Find courts</Link></li>
             <li><Link href="/#mission" className="hover:text-optic">Our mission</Link></li>
             <li><Link href="/brand" className="hover:text-optic">Brand kit</Link></li>
+            <li><Link href="/privacy" className="hover:text-optic">Privacy</Link></li>
+            <li><Link href="/terms" className="hover:text-optic">Terms</Link></li>
           </ul>
         </div>
         <div>
