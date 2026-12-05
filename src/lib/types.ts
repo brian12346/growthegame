@@ -59,6 +59,7 @@ export interface PlaceResult {
 
 export interface FacilityResult {
   kind: "facility";
+  id: number;
   label: string;
   sublabel: string;
   slug: string;

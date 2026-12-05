@@ -5,6 +5,8 @@ tennis courts across the USA, live at [growthegame.tennis](https://growthegame.t
 
 - **Find courts near me:** a map and list of courts around you, your city or a zip code.
 - **Court pages:** number of courts, lights, surface, fees, booking links and directions.
+- **Hitting partners:** sign in, make a player profile, pick home courts and
+  find players near you at your level. See [docs/player-accounts.md](docs/player-accounts.md).
 - **Open data:** court locations come from [OpenStreetMap](https://www.openstreetmap.org),
   so anyone can fix a mistake at the source.
 
@@ -45,6 +47,9 @@ src/
   app/
     page.tsx                 "Find courts near me" (map + list)
     courts/[slug]/page.tsx   Court detail page
+    players/                 Partner search, player pages, block and report
+    profile/                 Edit your player profile and home courts
+    signin/, auth/callback/  Sign in with email link or Google
     api/facilities/route.ts  Courts inside a map area (bbox)
     api/search/route.ts      City / zip / name search
   components/                Map, search box, list
