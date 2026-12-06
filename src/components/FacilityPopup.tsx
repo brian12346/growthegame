@@ -162,9 +162,17 @@ export default function FacilityPopup({
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-gray-100 px-4 py-2.5 text-sm">
-        <Link href={`/courts/${summary.slug}`} className="font-medium text-gray-600 hover:text-ink hover:underline">
-          Full page
-        </Link>
+        <span className="flex items-center gap-4">
+          <Link href={`/courts/${summary.slug}`} className="font-medium text-gray-600 hover:text-ink hover:underline">
+            Full page
+          </Link>
+          <Link
+            href={`/courts/${summary.slug}#players`}
+            className="font-medium text-gray-600 hover:text-ink hover:underline"
+          >
+            I play here
+          </Link>
+        </span>
         <Link href={`/courts/${summary.slug}/suggest`} className="font-semibold text-sprout hover:underline">
           Suggest an edit
         </Link>
