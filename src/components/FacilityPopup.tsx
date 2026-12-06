@@ -13,7 +13,10 @@ import {
   playPolicyLabel,
   surfaceLabel,
 } from "@/lib/facility";
+import type { CourtHighlights } from "@/lib/review-options";
 import type { Facility, NearbyFacility } from "@/lib/types";
+import PopupHighlights from "./community/PopupHighlights";
+import Stars from "./community/Stars";
 
 /**
  * The details for a facility, shown on the map as soon as it's clicked.
@@ -41,6 +44,19 @@ export default function FacilityPopup({
       .catch((e: Error) => {
         if (e.name !== "AbortError") setDetails({ slug: summary.slug, facility: null });
       });
+    return () => controller.abort();
+  }, [summary.slug]);
+
+  // Reviews and photos load separately: they change more often than the
+  // court details and aren't needed to show the popup.
+  const [highlights, setHighlights] = useState<{ slug: string; data: CourtHighlights | null } | null>(null);
+  const community = highlights?.slug === summary.slug ? highlights.data : null;
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/facilities/${encodeURIComponent(summary.slug)}/community`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: CourtHighlights | null) => setHighlights({ slug: summary.slug, data }))
+      .catch(() => {});
     return () => controller.abort();
   }, [summary.slug]);
 
@@ -86,6 +102,15 @@ export default function FacilityPopup({
           <p className="text-sm text-gray-600">
             {ACCESS_LABELS[summary.access]} · {formatMiles(summary.miles)} away
           </p>
+          {community && community.summary.average != null && (
+            <Link href={`/courts/${summary.slug}#reviews`} className="mt-0.5 flex items-center gap-1.5 text-sm hover:underline">
+              <Stars rating={community.summary.average} />
+              <span className="font-semibold text-ink">{community.summary.average.toFixed(1)}</span>
+              <span className="text-gray-500">
+                ({community.summary.count} {community.summary.count === 1 ? "review" : "reviews"})
+              </span>
+            </Link>
+          )}
         </div>
         <button
           type="button"
@@ -130,6 +155,8 @@ export default function FacilityPopup({
             </a>
           )}
         </div>
+
+        {community && <PopupHighlights slug={summary.slug} data={community} />}
 
         {loading ? (
           <div className="mt-4 animate-pulse space-y-2" aria-hidden>

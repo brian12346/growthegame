@@ -67,6 +67,20 @@ export default function PrivacyPage() {
         <li>Reports are only seen by the people who run Grow the Game.</li>
       </ul>
 
+      <h2>Court reviews and photos</h2>
+      <ul>
+        <li>
+          Reviews and photos you add to a court are public, so anyone looking for a place to
+          play can see them. Logged-out visitors don&apos;t see who wrote them; signed-in
+          players see your name only if they can see your profile.
+        </li>
+        <li>
+          We remove location and camera data (EXIF) from every photo before we store it.
+          A person checks each photo before it shows.
+        </li>
+        <li>You can edit or delete your reviews and delete your photos at any time.</li>
+      </ul>
+
       <h2>Services we use</h2>
       <p>We use a few service providers to run the site. They process data only to provide their service to us:</p>
       <ul>
