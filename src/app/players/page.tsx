@@ -139,7 +139,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/players">["
             <li key={p.id}>
               <PlayerCard
                 {...p}
-                where={`Plays at ${p.court_name ?? `courts in ${p.court_city ?? "the area"}`} · ${formatMiles(p.miles)}`}
+                where={`${p.near_home ? `Plays near home${p.court_city ? ` in ${p.court_city}` : ""}` : `Plays at ${p.court_name ?? `courts in ${p.court_city ?? "the area"}`}`} · ${formatMiles(p.miles)}`}
               />
             </li>
           ))}

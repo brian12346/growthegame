@@ -5,12 +5,13 @@ import AccountsOff from "@/components/players/AccountsOff";
 import HomeCourtPicker from "@/components/players/HomeCourtPicker";
 import PhotoPicker from "@/components/players/PhotoPicker";
 import { displayName } from "@/lib/facility";
-import { AVAILABILITY, NTRP_HINTS, NTRP_LEVELS, PLAYS } from "@/lib/player-options";
-import { getBlockedPlayers, getHomeCourts, getProfile, requireUserId } from "@/lib/players";
+import { AVAILABILITY, COURT_ACCESS, NTRP_HINTS, NTRP_LEVELS, PLAYS } from "@/lib/player-options";
+import { getBlockedPlayers, getHomeCourts, getMyAddress, getProfile, requireUserId } from "@/lib/players";
 import { safeNext } from "@/lib/safe-next";
 import { accountsEnabled } from "@/lib/supabase-server";
 import { signOut } from "../signin/actions";
-import { removeHomeCourt, saveProfile, unblockEveryone } from "./actions";
+import { removeHomeCourt, saveAddress, saveProfile, setCourtAccess, setCourtListed, unblockEveryone } from "./actions";
+import AutoSubmitSelect from "@/components/players/AutoSubmitSelect";
 
 export const metadata: Metadata = { title: "Your player profile", robots: { index: false } };
 
@@ -33,11 +34,22 @@ async function ProfileEditor({ searchParams }: { searchParams: PageProps<"/profi
   if (!accountsEnabled()) return <AccountsOff />;
   const me = await requireUserId("/profile");
   const sp = await searchParams;
-  const [profile, courts, blocked] = await Promise.all([
+  const [profile, courts, blocked, address] = await Promise.all([
     getProfile(me),
     getHomeCourts(me),
     getBlockedPlayers(me),
+    getMyAddress(me),
   ]);
+  // Where the court picker starts looking: your address, else your courts.
+  const origin = address
+    ? { lat: address.lat, lng: address.lng, label: "your address" }
+    : courts.length
+      ? {
+          lat: courts.reduce((s, c) => s + c.lat, 0) / courts.length,
+          lng: courts.reduce((s, c) => s + c.lng, 0) / courts.length,
+          label: "your home courts",
+        }
+      : null;
   const welcome = !profile;
   const next = safeNext(sp.next, "");
 
@@ -192,33 +204,124 @@ async function ProfileEditor({ searchParams }: { searchParams: PageProps<"/profi
       <section className="mt-10 border-t border-gray-200 pt-6">
         <h2 className="text-lg font-semibold">Home courts</h2>
         <p className="mt-1 text-sm text-gray-600">
-          Where you like to play, up to 5. Partner search uses these instead of
-          your address, so other players only see courts, never where you live.
+          Where you like to play, up to 5. Shown courts let other players (like
+          people from your club) find you there. Hidden ones are just for you.
+          Nobody ever sees your address.
         </p>
         {courts.length > 0 && (
           <ul className="mt-4 divide-y divide-gray-100 rounded-xl border border-gray-200">
             {courts.map((c) => (
-              <li key={c.facility_id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                <Link href={`/courts/${c.slug}`} className="hover:underline">
+              <li key={c.facility_id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 text-sm">
+                <Link href={`/courts/${c.slug}`} className="min-w-0 flex-1 hover:underline">
                   <span className="font-medium text-gray-900">{displayName(c)}</span>
                   <span className="text-gray-500"> · {[c.city, c.state].filter(Boolean).join(", ")}</span>
                 </Link>
-                <form action={removeHomeCourt}>
-                  <input type="hidden" name="facility_id" value={c.facility_id} />
-                  <button className="text-gray-500 hover:text-red-700">Remove</button>
-                </form>
+                <div className="flex items-center gap-3">
+                  <form action={setCourtAccess}>
+                    <input type="hidden" name="facility_id" value={c.facility_id} />
+                    <AutoSubmitSelect
+                      name="access"
+                      defaultValue={c.access ?? ""}
+                      aria-label={`How you play at ${displayName(c)}`}
+                      className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm"
+                    >
+                      <option value="">Member or guest?</option>
+                      {Object.entries(COURT_ACCESS).map(([v, l]) => (
+                        <option key={v} value={v}>{l}</option>
+                      ))}
+                    </AutoSubmitSelect>
+                  </form>
+                  <form action={setCourtListed}>
+                    <input type="hidden" name="facility_id" value={c.facility_id} />
+                    <input type="hidden" name="listed" value={c.listed ? "false" : "true"} />
+                    <button
+                      title={c.listed ? "Other players can see you here. Tap to hide." : "Only you can see this. Tap to show."}
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold ${c.listed ? "bg-green-100 text-green-900" : "bg-gray-100 text-gray-600"}`}
+                    >
+                      {c.listed ? "Shown" : "Hidden"}
+                    </button>
+                  </form>
+                  <form action={removeHomeCourt}>
+                    <input type="hidden" name="facility_id" value={c.facility_id} />
+                    <button className="py-1.5 text-gray-500 hover:text-red-700">Remove</button>
+                  </form>
+                </div>
               </li>
             ))}
           </ul>
         )}
         <div className="mt-4">
           {profile ? (
-            <HomeCourtPicker disabled={courts.length >= 5} />
+            <HomeCourtPicker disabled={courts.length >= 5} origin={origin} />
           ) : (
             <p className="text-sm text-gray-500">Create your profile first, then add courts.</p>
           )}
         </div>
       </section>
+
+      {profile && (
+        <section id="address" className="mt-10 scroll-mt-20 border-t border-gray-200 pt-6">
+          <h2 className="text-lg font-semibold">
+            Your address <span className="text-sm font-normal text-gray-400">(optional)</span>
+          </h2>
+          <p className="mt-1 text-sm text-gray-600">
+            Only you can see it. We use it to show courts and players near you.
+          </p>
+          {sp.address === "saved" && (
+            <p role="status" className="mt-3 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-900">
+              Address saved{address?.area ? ` (${address.area})` : ""}.
+            </p>
+          )}
+          {sp.address === "removed" && (
+            <p role="status" className="mt-3 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-900">
+              Address removed.
+            </p>
+          )}
+          {sp.address_error && (
+            <p role="alert" className="mt-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+              {sp.address_error === "notfound"
+                ? "We couldn't find that address. Try the full street address with city and state (US only for now)."
+                : "Saving didn't work. Please try again."}
+            </p>
+          )}
+          <form action={saveAddress} className="mt-4 space-y-3">
+            <label htmlFor="address-input" className="sr-only">Street address</label>
+            <input
+              id="address-input"
+              name="address"
+              maxLength={200}
+              defaultValue={address?.address ?? ""}
+              autoComplete="street-address"
+              placeholder="123 Main St, San Diego, CA 92101"
+              className={`${input} text-base`}
+            />
+            <label className="flex items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                name="use_as_home"
+                defaultChecked={address?.use_as_home ?? false}
+                className="mt-0.5 accent-green-700"
+              />
+              <span>
+                <span className="font-medium text-gray-900">I have a court at home, or I play near home</span>
+                <span className="block text-gray-500">
+                  Partner search will count your home as one of your spots. Players
+                  only see your area{address?.area ? ` (${address.area})` : ""} and
+                  a rough distance, never the address.
+                </span>
+              </span>
+            </label>
+            <div className="flex items-center gap-4">
+              <button className="rounded-full bg-green-700 px-5 py-2.5 font-semibold text-white hover:bg-green-800">
+                Save address
+              </button>
+              {address && (
+                <span className="text-xs text-gray-500">Clear the box and save to remove it.</span>
+              )}
+            </div>
+          </form>
+        </section>
+      )}
 
       <section className="mt-10 space-y-3 border-t border-gray-200 pt-6 text-sm text-gray-600">
         {blocked.length > 0 && (

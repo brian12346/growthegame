@@ -6,7 +6,7 @@
 import { cacheLife } from "next/cache";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import sample from "../../data/sample-facilities.json";
-import { milesBetween, toSummary } from "./facility";
+import { displayName, milesBetween, toSummary } from "./facility";
 import type {
   Access,
   BBox,
@@ -240,5 +240,75 @@ function pickFacilities(rows: FacilitySummary[], term: string): FacilityResult[]
       slug: f.slug,
       lat: f.lat,
       lng: f.lng,
+    }));
+}
+
+export interface NearbyCourt {
+  id: number;
+  slug: string;
+  label: string;
+  sublabel: string;
+  access: string;
+  court_count: number;
+  miles: number;
+}
+
+/**
+ * Courts near a point, closest first, optionally matching a name. Used by
+ * the home court picker, where a name alone matches too many places.
+ */
+export async function courtsNear(
+  lat: number,
+  lng: number,
+  q: string,
+  radiusMiles = 25,
+): Promise<NearbyCourt[]> {
+  "use cache";
+  cacheLife("hours");
+
+  const term = q.trim().toLowerCase();
+  const dLat = radiusMiles / 69;
+  const dLng = radiusMiles / (69 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
+  let rows: FacilitySummary[];
+  const supabase = db();
+  if (!supabase) {
+    rows = sampleFacilities
+      .filter(
+        (f) =>
+          Math.abs(f.lat - lat) <= dLat &&
+          Math.abs(f.lng - lng) <= dLng &&
+          (!term || f.name?.toLowerCase().includes(term)),
+      )
+      .map(toSummary);
+  } else {
+    let query = supabase
+      .from("facilities")
+      .select(SUMMARY_COLUMNS)
+      .gte("lat", lat - dLat)
+      .lte("lat", lat + dLat)
+      .gte("lng", lng - dLng)
+      .lte("lng", lng + dLng)
+      .is("merged_into", null)
+      .limit(term ? 200 : 1000);
+    const safe = term.replace(/[%,()*\\.:"']/g, " ").trim();
+    if (safe) query = query.ilike("name", `%${safe}%`);
+    const { data, error } = await query;
+    if (error) throw new Error(`Court search failed: ${error.message}`);
+    rows = data as FacilitySummary[];
+  }
+
+  return rows
+    .map((f) => ({ f, miles: milesBetween({ lat, lng }, f) }))
+    .filter((r) => r.miles <= radiusMiles)
+    .sort((a, b) => a.miles - b.miles)
+    .slice(0, 20)
+    .map(({ f, miles }) => ({
+      id: f.id,
+      slug: f.slug,
+      label: displayName(f),
+      sublabel: [f.city, f.state].filter(Boolean).join(", "),
+      access: f.access,
+      court_count: f.court_count,
+      miles: Math.round(miles * 10) / 10,
     }));
 }

@@ -93,7 +93,7 @@ export default function SearchBox({ onPick }: Props) {
               setOpen(false);
             }
           }}
-          className="w-full rounded-full border border-gray-300 bg-white px-4 py-2 text-sm shadow-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-600/30"
+          className="w-full rounded-full border border-gray-300 bg-white px-4 py-2 text-base shadow-sm sm:text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-600/30"
         />
       </form>
       {open && query.trim().length >= 2 && (

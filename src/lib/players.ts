@@ -8,7 +8,7 @@ import type { HomeCourt, PlayerCard, Profile } from "./player-options";
 
 const PROFILE_COLUMNS = "id,display_name,ntrp,bio,plays,availability,discoverable,avatar_path";
 export const AVATAR_BUCKET = "avatars";
-const COURT_COLUMNS = "facility_id,facility:facilities(name,slug,city,state,lat,lng)";
+const COURT_COLUMNS = "facility_id,access,listed,facility:facilities(name,slug,city,state,lat,lng)";
 
 /** The signed-in player's id, or null. */
 export async function currentUserId(): Promise<string | null> {
@@ -46,10 +46,15 @@ export async function getHomeCourts(profileId: string): Promise<HomeCourt[]> {
     .eq("profile_id", profileId)
     .order("created_at");
   if (error) throw new Error(`Loading home courts failed: ${error.message}`);
-  type Row = { facility_id: number; facility: Omit<HomeCourt, "facility_id"> | null };
+  type Row = {
+    facility_id: number;
+    access: HomeCourt["access"];
+    listed: boolean | null;
+    facility: Omit<HomeCourt, "facility_id" | "access" | "listed"> | null;
+  };
   return ((data ?? []) as unknown as Row[])
     .filter((r) => r.facility)
-    .map((r) => ({ facility_id: r.facility_id, ...r.facility! }));
+    .map((r) => ({ facility_id: r.facility_id, access: r.access, listed: r.listed ?? true, ...r.facility! }));
 }
 
 export async function getPlayersNear(
@@ -58,27 +63,84 @@ export async function getPlayersNear(
   radiusMiles: number,
 ): Promise<PlayerCard[]> {
   const supabase = await supabaseForRequest();
-  const { data, error } = await supabase.rpc("players_near", {
-    near_lat: lat,
-    near_lng: lng,
-    radius_miles: radiusMiles,
-    max_results: 60,
-  });
-  if (error) throw new Error(`Finding players failed: ${error.message}`);
-  const rows = ((data ?? []) as Omit<PlayerCard, "avatar_path">[]).map((p) => ({
-    ...p,
-    ntrp: toNumber(p.ntrp),
-  }));
-  // players_near() doesn't return photos; look them up (same RLS rules apply).
-  const paths = new Map<string, string | null>();
-  if (rows.length) {
-    const { data: photos } = await supabase
-      .from("profiles")
-      .select("id,avatar_path")
-      .in("id", rows.map((r) => r.id));
-    for (const p of photos ?? []) paths.set(p.id as string, p.avatar_path as string | null);
+  const [courts, homes] = await Promise.all([
+    supabase.rpc("players_near", {
+      near_lat: lat,
+      near_lng: lng,
+      radius_miles: radiusMiles,
+      max_results: 60,
+    }),
+    // Players whose home spot (private address) is nearby: only id, area and
+    // whole miles come back.
+    supabase.rpc("players_near_home", { near_lat: lat, near_lng: lng, radius_miles: radiusMiles }),
+  ]);
+  if (courts.error) throw new Error(`Finding players failed: ${courts.error.message}`);
+  // Older databases may not have players_near_home yet; just skip it.
+  const homeRows = (homes.error ? [] : (homes.data ?? [])) as { id: string; area: string | null; miles: number }[];
+
+  const byId = new Map<string, Omit<PlayerCard, "avatar_path">>();
+  for (const p of (courts.data ?? []) as Omit<PlayerCard, "avatar_path">[]) {
+    byId.set(p.id, { ...p, ntrp: toNumber(p.ntrp) });
   }
-  return withPhotos(rows.map((r) => ({ ...r, avatar_path: paths.get(r.id) ?? null })));
+  const homeOnly = homeRows.filter((h) => !byId.has(h.id) || h.miles < byId.get(h.id)!.miles);
+
+  // Photos (and profiles for home-spot matches) under the same RLS rules.
+  const ids = [...new Set([...byId.keys(), ...homeOnly.map((h) => h.id)])];
+  const profiles = new Map<string, Profile>();
+  if (ids.length) {
+    const { data } = await supabase.from("profiles").select(PROFILE_COLUMNS).in("id", ids);
+    for (const p of (data ?? []) as Profile[]) profiles.set(p.id, normalize(p));
+  }
+  for (const h of homeOnly) {
+    const p = profiles.get(h.id);
+    if (!p) continue;
+    byId.set(h.id, {
+      id: p.id,
+      display_name: p.display_name,
+      ntrp: p.ntrp,
+      bio: p.bio,
+      plays: p.plays,
+      availability: p.availability,
+      court_name: null,
+      court_slug: null,
+      court_city: h.area,
+      miles: h.miles,
+      near_home: true,
+    });
+  }
+  const rows = [...byId.values()]
+    .sort((a, b) => a.miles - b.miles)
+    .slice(0, 60)
+    .map((r) => ({ ...r, avatar_path: profiles.get(r.id)?.avatar_path ?? null }));
+  return withPhotos(rows);
+}
+
+export interface MyAddress {
+  address: string;
+  area: string | null;
+  lat: number;
+  lng: number;
+  use_as_home: boolean;
+}
+
+/** Your own saved address (only you can read it). */
+export async function getMyAddress(me: string): Promise<MyAddress | null> {
+  const supabase = await supabaseForRequest();
+  const { data, error } = await supabase
+    .from("player_addresses")
+    .select("address,area,lat,lng,use_as_home")
+    .eq("profile_id", me)
+    .maybeSingle();
+  if (error) return null; // table not there yet, or no access
+  return (data as MyAddress | null) ?? null;
+}
+
+/** "Plays near San Diego, CA" for players who use their home as a home spot. */
+export async function getHomeArea(player: string): Promise<string | null> {
+  const supabase = await supabaseForRequest();
+  const { data, error } = await supabase.rpc("home_area_of", { player });
+  if (error) return null;
+  return (data as string | null) ?? null;
 }
 
 /** Players who list this court as a home court (not including you). */
@@ -123,7 +185,7 @@ export async function getBlockedPlayers(me: string) {
  * Adds a short-lived signed URL for each player's photo. The photo bucket is
  * private, and the database only signs photos of players you can see.
  */
-async function withPhotos<T extends { avatar_path: string | null }>(
+export async function withPhotos<T extends { avatar_path: string | null }>(
   rows: T[],
 ): Promise<(T & { avatar_url: string | null })[]> {
   const paths = [...new Set(rows.map((r) => r.avatar_path).filter((p): p is string => !!p))];

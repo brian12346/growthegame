@@ -5,10 +5,13 @@ import { Suspense } from "react";
 import AccountsOff from "@/components/players/AccountsOff";
 import { Avatar } from "@/components/players/PlayerCard";
 import { displayName } from "@/lib/facility";
-import { AVAILABILITY, PLAYS, REPORT_REASONS, ntrpLabel } from "@/lib/player-options";
-import { getHomeCourts, getProfile, requireUserId } from "@/lib/players";
+import { AVAILABILITY, COURT_ACCESS, PLAYS, REPORT_REASONS, ntrpLabel } from "@/lib/player-options";
+import { getHomeArea, getHomeCourts, getProfile, requireUserId } from "@/lib/players";
 import { accountsEnabled } from "@/lib/supabase-server";
 import { blockPlayer, reportPlayer } from "../actions";
+import { sendRequest } from "@/app/requests/actions";
+import { getOpenRequestWith, type HitRequest } from "@/lib/requests";
+import type { HomeCourt } from "@/lib/player-options";
 
 export const metadata: Metadata = { title: "Player", robots: { index: false } };
 
@@ -41,7 +44,13 @@ async function Player({
   const sp = await searchParams;
 
   // Hidden, blocked and missing profiles all look the same: not found.
-  const [p, courts] = await Promise.all([getProfile(id), getHomeCourts(id)]);
+  const [p, courts, myCourts, open, homeArea] = await Promise.all([
+    getProfile(id),
+    getHomeCourts(id),
+    getHomeCourts(me),
+    id === me ? null : getOpenRequestWith(me, id),
+    getHomeArea(id),
+  ]);
   if (!p) notFound();
   const mine = id === me;
 
@@ -73,8 +82,9 @@ async function Player({
         <div className="flex justify-between gap-4 px-4 py-3">
           <dt className="text-gray-500">Home courts</dt>
           <dd className="text-right">
+            {homeArea && <p className="mb-1 text-gray-700">Plays near home in {homeArea}</p>}
             {courts.length === 0 ? (
-              <span className="text-gray-400">None yet</span>
+              !homeArea && <span className="text-gray-400">None yet</span>
             ) : (
               <ul className="space-y-1">
                 {courts.map((c) => (
@@ -82,7 +92,10 @@ async function Player({
                     <Link href={`/courts/${c.slug}`} className="font-medium text-gray-900 hover:underline">
                       {displayName(c)}
                     </Link>
-                    <span className="text-gray-500"> · {c.city ?? c.state}</span>
+                    <span className="text-gray-500">
+                      {" "}· {c.city ?? c.state}
+                      {c.access && ` · ${COURT_ACCESS[c.access].toLowerCase()}`}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -98,10 +111,13 @@ async function Player({
         </p>
       ) : (
         <>
-          <p className="mt-6 rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-600">
-            Messaging other players is coming soon. For now, look for {p.display_name} at
-            their home courts.
-          </p>
+          <AskToHit
+            id={id}
+            name={p.display_name}
+            open={open}
+            courts={[...courts, ...myCourts.filter((c) => !courts.some((x) => x.facility_id === c.facility_id))]}
+            error={typeof sp.request_error === "string" ? sp.request_error : undefined}
+          />
 
           <details className="mt-8 border-t border-gray-200 pt-4 text-sm">
             <summary className="cursor-pointer text-gray-500 hover:text-gray-800">Block or report</summary>
@@ -157,5 +173,84 @@ function Row({ label, value }: { label: string; value: string }) {
       <dt className="text-gray-500">{label}</dt>
       <dd className={value ? "text-right font-medium text-gray-900" : "text-gray-400"}>{value || "Not set"}</dd>
     </div>
+  );
+}
+
+const REQUEST_ERRORS: Record<string, string> = {
+  open: "You already have an open request with this player.",
+  limit: "You can send up to 10 requests a day. Try again tomorrow.",
+  send: "Sending didn't work. Please try again.",
+};
+
+function AskToHit({
+  id,
+  name,
+  open,
+  courts,
+  error,
+}: {
+  id: string;
+  name: string;
+  open: HitRequest | null;
+  courts: HomeCourt[];
+  error?: string;
+}) {
+  if (open) {
+    return (
+      <div className="mt-6 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">
+        {open.status === "accepted"
+          ? `You and ${name} are set to hit. `
+          : open.sent
+            ? `You asked ${name} to hit. `
+            : `${name} wants to hit with you! `}
+        <Link href={`/requests/${open.id}`} className="font-semibold underline">
+          {open.status === "accepted" ? "Open messages" : open.sent ? "See request" : "Reply"}
+        </Link>
+      </div>
+    );
+  }
+  const input =
+    "w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-green-600 focus:ring-2 focus:ring-green-600/30";
+  return (
+    <form action={sendRequest} className="mt-6 space-y-3 rounded-xl border border-gray-200 bg-white p-4">
+      <h2 className="font-semibold">Ask {name} to hit</h2>
+      {error && REQUEST_ERRORS[error] && (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{REQUEST_ERRORS[error]}</p>
+      )}
+      <input type="hidden" name="player_id" value={id} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block text-sm">
+          <span className="text-gray-700">When</span>
+          <input name="proposed_when" maxLength={100} placeholder="Saturday morning?" className={`mt-1 ${input}`} />
+        </label>
+        <label className="block text-sm">
+          <span className="text-gray-700">Where</span>
+          <select name="facility_id" defaultValue="" className={`mt-1 ${input}`}>
+            <option value="">Decide later</option>
+            {courts.map((c) => (
+              <option key={c.facility_id} value={c.facility_id}>
+                {c.name ?? `Courts in ${c.city ?? c.state}`}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className="block text-sm">
+        <span className="text-gray-700">Message</span>
+        <textarea
+          name="message"
+          rows={3}
+          maxLength={500}
+          placeholder={`Hi ${name}! Want to rally sometime?`}
+          className={`mt-1 ${input}`}
+        />
+      </label>
+      <button className="rounded-full bg-green-700 px-5 py-2 font-semibold text-white hover:bg-green-800">
+        Send request
+      </button>
+      <p className="text-xs text-gray-500">
+        Your email stays private. If {name} says yes, you can message each other here.
+      </p>
+    </form>
   );
 }
