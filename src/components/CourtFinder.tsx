@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CourtMap, { type FlyTarget, type SearchArea } from "./CourtMap";
+import FacilityPopup from "./FacilityPopup";
 import SearchBox from "./SearchBox";
 import {
   ACCESS_COLORS,
@@ -185,6 +185,7 @@ export default function CourtFinder({
   }
 
   const onMove = useCallback((center: LatLng) => setMapCenter(center), []);
+  const closePopup = useCallback(() => setSelectedId(null), []);
 
   async function searchHere() {
     if (!mapCenter) return;
@@ -235,9 +236,9 @@ export default function CourtFinder({
 
           <RadiusPicker value={radius} onChange={setRadius} />
 
-          <fieldset>
+          <fieldset className="min-w-0">
             <legend className="sr-only">Show courts by access</legend>
-            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+            <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
               {ALL_ACCESS.map((a) => {
                 const on = access.includes(a);
                 return (
@@ -441,42 +442,7 @@ export default function CourtFinder({
         <Legend />
 
         {selected && (
-          <div className="absolute inset-x-3 bottom-3 z-10 rounded-xl bg-white p-4 shadow-lg md:inset-x-auto md:left-3 md:w-80">
-            <button
-              type="button"
-              onClick={() => setSelectedId(null)}
-              aria-label="Close"
-              className="absolute top-2 right-3 text-lg leading-none text-gray-400 hover:text-gray-700"
-            >
-              ×
-            </button>
-            <div className="flex items-start gap-3 pr-6">
-              <CourtBadge f={selected} />
-              <div className="min-w-0">
-                <p className="font-semibold text-ink">{displayName(selected)}</p>
-                <p className="text-sm text-gray-600">
-                  {ACCESS_LABELS[selected.access]}
-                  {selected.lighted_count ? ` · ${selected.lighted_count} lighted` : ""} ·{" "}
-                  {formatMiles(selected.miles)} away
-                </p>
-                <p className="text-sm text-gray-500">{placeLine(selected)}</p>
-              </div>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <Link
-                href={`/courts/${selected.slug}`}
-                className="rounded-full bg-court px-4 py-1.5 text-sm font-semibold text-white hover:bg-court-700"
-              >
-                View details
-              </Link>
-              <Link
-                href={`/courts/${selected.slug}/suggest`}
-                className="text-sm font-medium text-sprout hover:underline"
-              >
-                Suggest an edit
-              </Link>
-            </div>
-          </div>
+          <FacilityPopup key={selected.id} summary={selected} onClose={closePopup} />
         )}
       </div>
     </div>

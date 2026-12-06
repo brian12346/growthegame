@@ -16,8 +16,11 @@ import {
   courtCountLabel,
   directionsUrl,
   displayName,
+  feeLabel,
   formatMiles,
   placeLine,
+  playPolicyLabel,
+  surfaceLabel,
 } from "@/lib/facility";
 import type { Facility } from "@/lib/types";
 
@@ -133,9 +136,9 @@ function Facts({ f }: { f: Facility }) {
     ["Hours", f.hours ?? null],
     ["Lighted", f.lighted_count == null ? null : `${f.lighted_count} of ${f.court_count}`],
     ["Indoor", f.indoor_count == null ? null : `${f.indoor_count} of ${f.court_count}`],
-    ["Surface", f.surfaces?.length ? f.surfaces.map(capitalize).join(", ") : null],
-    ["Fee", f.fee == null ? null : f.fee === "no" ? "Free" : f.fee === "yes" ? "Yes" : f.fee],
-    ["Getting a court", PLAY_POLICY[f.play_policy ?? ""] ?? (f.reservation_url ? "Reservations online" : null)],
+    ["Surface", surfaceLabel(f.surfaces)],
+    ["Fee", feeLabel(f.fee)],
+    ["Getting a court", playPolicyLabel(f)],
     ["Run by", f.operator],
     ["Phone", f.phone],
   ];
@@ -161,11 +164,6 @@ function Facts({ f }: { f: Facility }) {
   );
 }
 
-const PLAY_POLICY: Record<string, string> = {
-  free: "Free, just show up",
-  day_pass: "Day pass available",
-  members_only: "Members only",
-};
 
 async function Nearby({ f }: { f: Facility }) {
   const nearby = await getNearbyFacilities(f);
@@ -253,6 +251,3 @@ function CourtSkeleton() {
   );
 }
 
-function capitalize(s: string) {
-  return s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
-}

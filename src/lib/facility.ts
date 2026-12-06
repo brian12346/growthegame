@@ -103,3 +103,25 @@ export function circlePolygon(c: { lat: number; lng: number }, miles: number, st
   }
   return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [coords] } };
 }
+
+/** How you get on a court, from play_policy (or a reservation link). */
+export function playPolicyLabel(f: Pick<Facility, "play_policy" | "reservation_url">): string | null {
+  const labels: Record<string, string> = {
+    free: "Free, just show up",
+    day_pass: "Day pass available",
+    members_only: "Members only",
+  };
+  return labels[f.play_policy ?? ""] ?? (f.reservation_url ? "Reservations online" : null);
+}
+
+export function feeLabel(fee: string | null): string | null {
+  if (fee == null) return null;
+  if (fee === "no") return "Free";
+  if (fee === "yes") return "Costs money";
+  return fee;
+}
+
+export function surfaceLabel(surfaces: string[] | null): string | null {
+  if (!surfaces?.length) return null;
+  return surfaces.map((s) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ")).join(", ");
+}
