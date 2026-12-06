@@ -18,7 +18,7 @@ Suggestions need player accounts (see [player-accounts.md](player-accounts.md))
 and the `court_suggestions` migration:
 
 ```
-supabase/migrations/20261206000000_court_suggestions.sql
+supabase/migrations/20261206013000_court_suggestions.sql
 ```
 
 Without accounts the pages still work: they point people to OpenStreetMap

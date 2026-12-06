@@ -166,11 +166,12 @@ export default function FacilityPopup({
           <Link href={`/courts/${summary.slug}`} className="font-medium text-gray-600 hover:text-ink hover:underline">
             Full page
           </Link>
+          {/* The court page asks member, guest or public before adding it. */}
           <Link
             href={`/courts/${summary.slug}#players`}
             className="font-medium text-gray-600 hover:text-ink hover:underline"
           >
-            I play here
+            Add to my courts
           </Link>
         </span>
         <Link href={`/courts/${summary.slug}/suggest`} className="font-semibold text-sprout hover:underline">
