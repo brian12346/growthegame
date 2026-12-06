@@ -62,6 +62,11 @@ export default function TermsPage() {
         it to other signed-in players so the site can work. You can change or hide it at
         any time.
       </p>
+      <p>
+        You also own the reviews and photos you add to courts. You give us permission to
+        store them, resize them and show them to everyone on Grow the Game. Only post photos
+        you took yourself, of the courts rather than people. You can delete them at any time.
+      </p>
 
       <h2>The code</h2>
       <p>

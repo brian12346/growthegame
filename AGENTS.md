@@ -22,6 +22,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Court data access goes through `src/lib/data.ts`; every function must also work in sample-data mode (no env vars).
 - Player account data goes through `src/lib/players.ts`, which runs as the signed-in player so row level security applies. Account features are off unless `ACCOUNTS_ENABLED=true` (see `docs/player-accounts.md`).
 - Court suggestions (edits and new courts from players) go through `src/lib/suggestions.ts` into a review queue, never straight into `facilities`. See `docs/court-suggestions.md`.
+- Court reviews and photos go through `src/lib/court-content.ts` and `src/app/courts/community-actions.ts`. Photos are stripped of metadata on the server and wait for a reviewer. See `docs/court-reviews.md`.
 - City and ZIP search uses `data/us-places.json` via `src/lib/places.ts`.
 - Never commit secrets; only the Supabase publishable key is used, via env vars.
 - Check changes with `npm run lint`, `npm run typecheck` and `npm run build`.
