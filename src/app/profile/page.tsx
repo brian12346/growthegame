@@ -10,7 +10,7 @@ import { getBlockedPlayers, getHomeCourts, getMyAddress, getProfile, requireUser
 import { safeNext } from "@/lib/safe-next";
 import { accountsEnabled } from "@/lib/supabase-server";
 import { signOut } from "../signin/actions";
-import { removeHomeCourt, saveAddress, saveProfile, setCourtAccess, unblockEveryone } from "./actions";
+import { removeHomeCourt, saveAddress, saveProfile, setCourtAccess, setCourtListed, unblockEveryone } from "./actions";
 import AutoSubmitSelect from "@/components/players/AutoSubmitSelect";
 
 export const metadata: Metadata = { title: "Your player profile", robots: { index: false } };
@@ -204,8 +204,9 @@ async function ProfileEditor({ searchParams }: { searchParams: PageProps<"/profi
       <section className="mt-10 border-t border-gray-200 pt-6">
         <h2 className="text-lg font-semibold">Home courts</h2>
         <p className="mt-1 text-sm text-gray-600">
-          Where you like to play, up to 5. Other players see these courts,
-          never your address.
+          Where you like to play, up to 5. Shown courts let other players (like
+          people from your club) find you there. Hidden ones are just for you.
+          Nobody ever sees your address.
         </p>
         {courts.length > 0 && (
           <ul className="mt-4 divide-y divide-gray-100 rounded-xl border border-gray-200">
@@ -229,6 +230,16 @@ async function ProfileEditor({ searchParams }: { searchParams: PageProps<"/profi
                         <option key={v} value={v}>{l}</option>
                       ))}
                     </AutoSubmitSelect>
+                  </form>
+                  <form action={setCourtListed}>
+                    <input type="hidden" name="facility_id" value={c.facility_id} />
+                    <input type="hidden" name="listed" value={c.listed ? "false" : "true"} />
+                    <button
+                      title={c.listed ? "Other players can see you here. Tap to hide." : "Only you can see this. Tap to show."}
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold ${c.listed ? "bg-green-100 text-green-900" : "bg-gray-100 text-gray-600"}`}
+                    >
+                      {c.listed ? "Shown" : "Hidden"}
+                    </button>
                   </form>
                   <form action={removeHomeCourt}>
                     <input type="hidden" name="facility_id" value={c.facility_id} />

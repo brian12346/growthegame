@@ -44,18 +44,24 @@ function toAccess(v: unknown): CourtAccess | null {
 export async function addHomeCourt(
   facilityId: number,
   access?: CourtAccess | null,
+  listed = true,
 ): Promise<{ error?: string }> {
   const me = await requireUserId("/profile");
   if (!Number.isSafeInteger(facilityId)) return { error: "That court wasn't found." };
   const supabase = await supabaseForRequest();
   const row: Record<string, unknown> = { profile_id: me, facility_id: facilityId };
   if (toAccess(access)) row.access = access;
+  if (!listed) row.listed = false;
   const { error } = await supabase.from("home_courts").insert(row);
   if (error) {
     if (error.code === "23505") {
       // Already a home court: just update how they play there.
       if (toAccess(access)) {
-        await supabase.from("home_courts").update({ access }).eq("profile_id", me).eq("facility_id", facilityId);
+        await supabase
+          .from("home_courts")
+          .update({ access, listed })
+          .eq("profile_id", me)
+          .eq("facility_id", facilityId);
         refresh();
       }
       return {};
@@ -99,6 +105,16 @@ export async function setCourtAccess(formData: FormData) {
   const access = toAccess(formData.get("access"));
   const supabase = await supabaseForRequest();
   await supabase.from("home_courts").update({ access }).eq("profile_id", me).eq("facility_id", facilityId);
+  refresh();
+}
+
+/** Show or hide yourself to other players at one of your home courts. */
+export async function setCourtListed(formData: FormData) {
+  const me = await requireUserId("/profile");
+  const facilityId = Number(formData.get("facility_id"));
+  const listed = formData.get("listed") === "true";
+  const supabase = await supabaseForRequest();
+  await supabase.from("home_courts").update({ listed }).eq("profile_id", me).eq("facility_id", facilityId);
   refresh();
 }
 

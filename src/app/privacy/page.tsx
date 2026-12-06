@@ -44,7 +44,7 @@ export default function PrivacyPage() {
         <li>
           <strong>Your home courts</strong>: up to five courts you pick, and whether
           you play at each as a member, a guest, or because it&apos;s public. Other
-          players see these.
+          players see the courts you choose to show; hidden ones are only for you.
         </li>
         <li>
           <strong>Your address, only if you add it</strong>. It&apos;s optional and only

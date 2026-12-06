@@ -23,7 +23,9 @@ home courts are near them.
 - Only signed-in players can see other players. Search engines and anonymous
   visitors see nothing.
 - Players pick home courts (and say if they're a member, guest, or it's a
-  public court). Partner search means "players whose home courts are near here".
+  public court). Each can be shown or hidden (`home_courts.listed`); hidden
+  courts are visible only to their owner, so they never match in partner
+  search or "Players who play here". Partner search means "players whose home courts are near here".
 - A street address is optional and readable only by its owner
   (`player_addresses`). It's geocoded once with the free US Census geocoder
   (`src/lib/geocode.ts`). If the player ticks "I have a court at home, or I

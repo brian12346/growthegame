@@ -29,7 +29,8 @@ export default async function PlayersHere({ facilityId, slug }: { facilityId: nu
     getPlayersAtFacility(facilityId, me),
     getHomeCourts(me),
   ]);
-  const isHome = mine.some((c) => c.facility_id === facilityId);
+  const myCourt = mine.find((c) => c.facility_id === facilityId);
+  const isHome = !!myCourt;
 
   return (
     <Section>
@@ -51,7 +52,7 @@ export default async function PlayersHere({ facilityId, slug }: { facilityId: nu
           </Link>
         ) : isHome ? (
           <form action={removeHomeCourt} className="flex items-center gap-3 text-gray-600">
-            <span>✓ This is one of your home courts.</span>
+            <span>✓ This is one of your home courts{myCourt?.listed === false ? " (hidden from other players)" : ""}.</span>
             <input type="hidden" name="facility_id" value={facilityId} />
             <button className="hover:text-red-700 hover:underline">Remove</button>
           </form>

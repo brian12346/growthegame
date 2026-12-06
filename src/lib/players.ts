@@ -8,7 +8,7 @@ import type { HomeCourt, PlayerCard, Profile } from "./player-options";
 
 const PROFILE_COLUMNS = "id,display_name,ntrp,bio,plays,availability,discoverable,avatar_path";
 export const AVATAR_BUCKET = "avatars";
-const COURT_COLUMNS = "facility_id,access,facility:facilities(name,slug,city,state,lat,lng)";
+const COURT_COLUMNS = "facility_id,access,listed,facility:facilities(name,slug,city,state,lat,lng)";
 
 /** The signed-in player's id, or null. */
 export async function currentUserId(): Promise<string | null> {
@@ -49,11 +49,12 @@ export async function getHomeCourts(profileId: string): Promise<HomeCourt[]> {
   type Row = {
     facility_id: number;
     access: HomeCourt["access"];
-    facility: Omit<HomeCourt, "facility_id" | "access"> | null;
+    listed: boolean | null;
+    facility: Omit<HomeCourt, "facility_id" | "access" | "listed"> | null;
   };
   return ((data ?? []) as unknown as Row[])
     .filter((r) => r.facility)
-    .map((r) => ({ facility_id: r.facility_id, access: r.access, ...r.facility! }));
+    .map((r) => ({ facility_id: r.facility_id, access: r.access, listed: r.listed ?? true, ...r.facility! }));
 }
 
 export async function getPlayersNear(

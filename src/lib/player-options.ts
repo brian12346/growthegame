@@ -77,6 +77,8 @@ export type CourtAccess = keyof typeof COURT_ACCESS;
 export interface HomeCourt {
   facility_id: number;
   access: CourtAccess | null;
+  /** Other players can see you at this court. Off keeps it to yourself. */
+  listed: boolean;
   name: string | null;
   slug: string;
   city: string | null;

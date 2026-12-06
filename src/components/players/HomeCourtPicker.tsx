@@ -40,6 +40,7 @@ export default function HomeCourtPicker({
   const [picked, setPicked] = useState<Picked | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
+  const [listed, setListed] = useState(true);
   const [pending, start] = useTransition();
 
   useEffect(() => {
@@ -96,7 +97,7 @@ export default function HomeCourtPicker({
     if (!picked) return;
     setMessage(null);
     start(async () => {
-      const res = await addHomeCourt(picked.id, access);
+      const res = await addHomeCourt(picked.id, access, listed);
       if (res.error) setMessage(res.error);
       else {
         setMessage(`Added ${picked.label}.`);
@@ -111,6 +112,18 @@ export default function HomeCourtPicker({
       <div className="rounded-xl border border-green-700 bg-green-50/50 p-4">
         <p className="font-medium text-gray-900">{picked.label}</p>
         <p className="text-sm text-gray-500">{picked.sublabel}</p>
+        <label className="mt-4 flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={listed}
+            onChange={(e) => setListed(e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-green-700"
+          />
+          <span>
+            <span className="font-medium text-gray-900">Let other players find me here</span>
+            <span className="block text-gray-500">Great for meeting people from your club. Turn off to keep it to yourself.</span>
+          </span>
+        </label>
         <p className="mt-4 text-sm font-medium text-gray-800">How do you play here?</p>
         <div className="mt-2 grid gap-2">
           {(Object.keys(COURT_ACCESS) as CourtAccess[]).map((a) => (

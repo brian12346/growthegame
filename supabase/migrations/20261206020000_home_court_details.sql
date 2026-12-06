@@ -2,6 +2,9 @@
 --
 --   * home_courts.access: how a player gets on that court (member, guest or
 --     public court), so booking rules can be worked out later.
+--   * home_courts.listed: whether other players can see you at that court
+--     (on its page and in partner search). Turn it off to keep a court to
+--     yourself; turn it on to find other players from your club.
 --   * player_addresses: an optional street address, readable only by its
 --     owner. It centers court searches and, if the player opts in
 --     (use_as_home), counts as a home spot in partner search. Other players
@@ -9,11 +12,19 @@
 --     distance rounded to the mile, never the address or coordinates.
 
 alter table public.home_courts
-  add column access text check (access in ('member', 'guest', 'public'));
+  add column access text check (access in ('member', 'guest', 'public')),
+  add column listed boolean not null default true;
 
--- Players may change only the access of their own home courts.
+-- Unlisted courts are visible only to their owner.
+alter policy "see home courts of visible players" on public.home_courts
+  using (
+    (listed or profile_id = (select auth.uid()))
+    and exists (select 1 from public.profiles p where p.id = profile_id)
+  );
+
+-- Players may change only the access and listing of their own home courts.
 revoke update on public.home_courts from authenticated;
-grant update (access) on public.home_courts to authenticated;
+grant update (access, listed) on public.home_courts to authenticated;
 create policy "update own home courts" on public.home_courts
   for update to authenticated
   using (profile_id = (select auth.uid()))
