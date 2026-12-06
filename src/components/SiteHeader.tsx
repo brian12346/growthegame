@@ -52,9 +52,7 @@ async function Account() {
   return (
     <Link href="/profile" title="Your profile" className="flex items-center">
       <span className="sr-only">Your profile</span>
-      <span className="scale-75">
-        <Avatar name={profile?.display_name ?? "?"} />
-      </span>
+      <Avatar name={profile?.display_name ?? "?"} url={profile?.avatar_url} size="sm" />
     </Link>
   );
 }

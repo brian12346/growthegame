@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { AVAILABILITY, NTRP_LEVELS, PLAYS } from "@/lib/player-options";
-import { requireUserId } from "@/lib/players";
+import { AVATAR_BUCKET, requireUserId } from "@/lib/players";
 import { safeNext } from "@/lib/safe-next";
 import { supabaseForRequest } from "@/lib/supabase-server";
 
@@ -73,4 +73,46 @@ export async function addHomeCourtFromCourtPage(formData: FormData) {
   await requireUserId(`/courts/${slug}`);
   // Errors (already 5 courts, etc.) leave the page as it was.
   await addHomeCourt(Number(formData.get("facility_id")));
+}
+
+const PHOTO_TYPES: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg" };
+
+/** Saves a profile photo. The browser has already resized it to 256x256. */
+export async function uploadPhoto(formData: FormData): Promise<{ error?: string }> {
+  const me = await requireUserId("/profile");
+  const file = formData.get("photo");
+  if (!(file instanceof Blob) || !(file.type in PHOTO_TYPES)) return { error: "That photo didn't work. Try a JPG or PNG." };
+  if (file.size > 256 * 1024) return { error: "That photo is too big. Try a smaller one." };
+
+  const supabase = await supabaseForRequest();
+  const { data: profile } = await supabase.from("profiles").select("avatar_path").eq("id", me).maybeSingle();
+  if (!profile) return { error: "Save your profile first, then add a photo." };
+
+  // A new random name each time, so old signed links stop showing the old photo.
+  const path = `${me}/${crypto.randomUUID()}.${PHOTO_TYPES[file.type]}`;
+  const { error: uploadError } = await supabase.storage
+    .from(AVATAR_BUCKET)
+    .upload(path, file, { contentType: file.type, upsert: false });
+  if (uploadError) {
+    console.error("Photo upload failed:", uploadError.message);
+    return { error: "Uploading didn't work. Please try again." };
+  }
+  const { error } = await supabase.from("profiles").update({ avatar_path: path }).eq("id", me);
+  if (error) {
+    await supabase.storage.from(AVATAR_BUCKET).remove([path]);
+    return { error: "Saving didn't work. Please try again." };
+  }
+  if (profile.avatar_path) await supabase.storage.from(AVATAR_BUCKET).remove([profile.avatar_path]);
+  refresh();
+  return {};
+}
+
+export async function removePhoto() {
+  const me = await requireUserId("/profile");
+  const supabase = await supabaseForRequest();
+  const { data: profile } = await supabase.from("profiles").select("avatar_path").eq("id", me).maybeSingle();
+  if (!profile?.avatar_path) return;
+  await supabase.from("profiles").update({ avatar_path: null }).eq("id", me);
+  await supabase.storage.from(AVATAR_BUCKET).remove([profile.avatar_path]);
+  refresh();
 }

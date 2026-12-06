@@ -7,6 +7,7 @@ interface Props {
   ntrp: number | null;
   plays: Plays[];
   availability: Availability[];
+  avatar_url?: string | null;
   /** e.g. "Plays at Roger Williams Park · 2.1 mi" */
   where?: string;
 }
@@ -17,7 +18,7 @@ export default function PlayerCard(p: Props) {
       href={`/players/${p.id}`}
       className="flex gap-3 rounded-xl border border-gray-200 bg-white p-4 hover:border-green-600"
     >
-      <Avatar name={p.display_name} />
+      <Avatar name={p.display_name} url={p.avatar_url} />
       <div className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-semibold text-gray-900">{p.display_name}</span>
@@ -33,10 +34,25 @@ export default function PlayerCard(p: Props) {
   );
 }
 
-export function Avatar({ name, size = "md" }: { name: string; size?: "md" | "lg" }) {
+export function Avatar({
+  name,
+  url,
+  size = "md",
+}: {
+  name: string;
+  url?: string | null;
+  size?: "sm" | "md" | "lg";
+}) {
+  const dims = size === "lg" ? "h-16 w-16 text-2xl" : size === "sm" ? "h-8 w-8 text-sm" : "h-11 w-11 text-lg";
+  if (url) {
+    return (
+      // Signed, short-lived URLs from private storage: next/image's optimizer can't cache them.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={url} alt="" className={`shrink-0 rounded-full object-cover ${dims}`} />
+    );
+  }
   const letter = name.trim().charAt(0).toUpperCase() || "?";
   const hue = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  const dims = size === "lg" ? "h-16 w-16 text-2xl" : "h-11 w-11 text-lg";
   return (
     <span
       aria-hidden
