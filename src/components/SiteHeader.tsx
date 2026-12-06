@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getProfile, currentUserId } from "@/lib/players";
+import { countWaiting } from "@/lib/requests";
 import { accountsEnabled } from "@/lib/supabase-server";
 import { Avatar } from "./players/PlayerCard";
 
@@ -48,11 +49,25 @@ async function Account() {
       </Link>
     );
   }
-  const profile = await getProfile(me).catch(() => null);
+  const [profile, waiting] = await Promise.all([
+    getProfile(me).catch(() => null),
+    countWaiting(me).catch(() => 0),
+  ]);
   return (
-    <Link href="/profile" title="Your profile" className="flex items-center">
-      <span className="sr-only">Your profile</span>
-      <Avatar name={profile?.display_name ?? "?"} url={profile?.avatar_url} size="sm" />
-    </Link>
+    <span className="flex items-center gap-3">
+      <Link href="/requests" className="relative hover:text-gray-900">
+        Requests
+        {waiting > 0 && (
+          <span className="absolute -right-3 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+            {waiting}
+            <span className="sr-only"> waiting for you</span>
+          </span>
+        )}
+      </Link>
+      <Link href="/profile" title="Your profile" className="ml-2 flex items-center">
+        <span className="sr-only">Your profile</span>
+        <Avatar name={profile?.display_name ?? "?"} url={profile?.avatar_url} size="sm" />
+      </Link>
+    </span>
   );
 }

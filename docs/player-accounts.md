@@ -13,6 +13,7 @@ home courts are near them.
 | Player data access | `src/lib/players.ts` (runs as the signed-in player) |
 | Profile editor | `src/app/profile` |
 | Partner search, player pages, block and report | `src/app/players` |
+| Hit requests and messages | `src/app/requests`, `src/lib/requests.ts` |
 | "Players who play here" on court pages | `src/components/players/PlayersHere.tsx` |
 | Tables, security rules, search function | `supabase/migrations/*_player_profiles.sql` |
 
@@ -28,6 +29,9 @@ home courts are near them.
 - Reports are write-only: players can file them, nobody can read them through
   the API. Review them in the Supabase dashboard (`public.reports`).
 - Players can hide their profile from search at any time.
+- Hit requests and their messages are visible only to the two players, and a
+  block either way hides them. Messages open only after a request is accepted.
+  Limits: one open request per pair, 10 new requests a day, 60 messages an hour.
 
 Row level security does the enforcing, so a bug in the site can't leak
 profiles that the database wouldn't hand out.
@@ -107,6 +111,6 @@ redeploy:
 
 ## Not built yet
 
-- Sending a hit request or message to another player
 - Deleting your account from the site (for now, ask a maintainer)
 - A moderation screen for reports
+- Email notifications for new requests and messages (needs Resend set up)

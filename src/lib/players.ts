@@ -123,7 +123,7 @@ export async function getBlockedPlayers(me: string) {
  * Adds a short-lived signed URL for each player's photo. The photo bucket is
  * private, and the database only signs photos of players you can see.
  */
-async function withPhotos<T extends { avatar_path: string | null }>(
+export async function withPhotos<T extends { avatar_path: string | null }>(
   rows: T[],
 ): Promise<(T & { avatar_url: string | null })[]> {
   const paths = [...new Set(rows.map((r) => r.avatar_path).filter((p): p is string => !!p))];

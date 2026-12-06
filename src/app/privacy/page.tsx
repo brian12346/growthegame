@@ -38,13 +38,18 @@ export default function PrivacyPage() {
           provider. Your email is never shown to other players.
         </li>
         <li>
-          <strong>Your player profile</strong>: the name you choose, your NTRP level, what
+          <strong>Your player profile</strong>: the name you choose, an optional photo, your NTRP level, what
           you like to play, when you&apos;re usually free, and an optional short bio.
         </li>
         <li>
           <strong>Your home courts</strong>: up to five public courts you pick. We never
           ask for or store your home address or your location. Partner search works by
           finding players whose home courts are nearby.
+        </li>
+        <li>
+          <strong>Hit requests and messages</strong> you send or receive. Only you and the
+          other player can see them on the site. The people who run Grow the Game can
+          look at them to investigate a report or a safety problem.
         </li>
         <li>
           <strong>Safety records</strong>: players you block, and reports you send or that
