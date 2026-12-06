@@ -58,7 +58,7 @@ async function Player({
         </p>
       )}
       <header className="flex items-center gap-4">
-        <Avatar name={p.display_name} size="lg" />
+        <Avatar name={p.display_name} url={p.avatar_url} size="lg" />
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{p.display_name}</h1>
           <p className="text-green-800">{ntrpLabel(p.ntrp)}</p>

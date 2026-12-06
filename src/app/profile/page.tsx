@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import AccountsOff from "@/components/players/AccountsOff";
 import HomeCourtPicker from "@/components/players/HomeCourtPicker";
+import PhotoPicker from "@/components/players/PhotoPicker";
 import { displayName } from "@/lib/facility";
 import { AVAILABILITY, NTRP_HINTS, NTRP_LEVELS, PLAYS } from "@/lib/player-options";
 import { getBlockedPlayers, getHomeCourts, getProfile, requireUserId } from "@/lib/players";
@@ -68,6 +69,12 @@ async function ProfileEditor({ searchParams }: { searchParams: PageProps<"/profi
         <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
           {sp.error === "name" ? "Please add a name." : "Saving didn't work. Please try again."}
         </p>
+      )}
+
+      {profile && (
+        <div className="mt-6">
+          <PhotoPicker name={profile.display_name} url={profile.avatar_url ?? null} />
+        </div>
       )}
 
       <form action={saveProfile} className="mt-6 space-y-6">

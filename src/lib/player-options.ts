@@ -61,6 +61,9 @@ export interface Profile {
   plays: Plays[];
   availability: Availability[];
   discoverable: boolean;
+  avatar_path: string | null;
+  /** Short-lived signed URL for the photo, added by players.ts. */
+  avatar_url?: string | null;
 }
 
 export interface HomeCourt {
@@ -80,6 +83,8 @@ export interface PlayerCard {
   bio: string | null;
   plays: Plays[];
   availability: Availability[];
+  avatar_path: string | null;
+  avatar_url?: string | null;
   court_name: string | null;
   court_slug: string;
   court_city: string | null;
