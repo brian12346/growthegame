@@ -43,7 +43,7 @@ sign in button.
 
 ### 1. Apply the migration
 
-Run `supabase/migrations/20261205220000_player_profiles.sql` against the
+Run `supabase/migrations/20261205215229_player_profiles.sql` against the
 database (Supabase dashboard → SQL editor, or `supabase db push`).
 
 ### 2. Supabase auth settings
