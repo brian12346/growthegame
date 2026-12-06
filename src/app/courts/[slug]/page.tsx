@@ -16,8 +16,11 @@ import {
   courtCountLabel,
   directionsUrl,
   displayName,
+  feeLabel,
   formatMiles,
   placeLine,
+  playPolicyLabel,
+  surfaceLabel,
 } from "@/lib/facility";
 import type { Facility } from "@/lib/types";
 
@@ -44,7 +47,7 @@ export async function generateMetadata(props: PageProps<"/courts/[slug]">): Prom
 export default function CourtPage(props: PageProps<"/courts/[slug]">) {
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 md:py-10">
-      <Link href="/" className="text-sm text-green-700 hover:underline">
+      <Link href="/courts" className="text-sm text-sprout hover:underline">
         ← Back to the map
       </Link>
       <Suspense fallback={<CourtSkeleton />}>
@@ -130,14 +133,17 @@ async function CourtDetails({ params }: { params: PageProps<"/courts/[slug]">["p
 function Facts({ f }: { f: Facility }) {
   const rows: [string, string | null][] = [
     ["Courts", String(f.court_count)],
+    ["Hours", f.hours ?? null],
     ["Lighted", f.lighted_count == null ? null : `${f.lighted_count} of ${f.court_count}`],
     ["Indoor", f.indoor_count == null ? null : `${f.indoor_count} of ${f.court_count}`],
-    ["Surface", f.surfaces?.length ? f.surfaces.map(capitalize).join(", ") : null],
-    ["Fee", f.fee == null ? null : f.fee === "no" ? "Free" : f.fee === "yes" ? "Yes" : f.fee],
+    ["Surface", surfaceLabel(f.surfaces)],
+    ["Fee", feeLabel(f.fee)],
+    ["Getting a court", playPolicyLabel(f)],
     ["Run by", f.operator],
     ["Phone", f.phone],
   ];
   return (
+    <div>
     <dl className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between gap-4 px-4 py-3 text-sm">
@@ -148,8 +154,16 @@ function Facts({ f }: { f: Facility }) {
         </div>
       ))}
     </dl>
+    <p className="mt-3 text-sm text-gray-600">
+      Know something we don&apos;t?{" "}
+      <Link href={`/courts/${f.slug}/suggest`} className="font-semibold text-sprout hover:underline">
+        Suggest an edit
+      </Link>
+    </p>
+    </div>
   );
 }
+
 
 async function Nearby({ f }: { f: Facility }) {
   const nearby = await getNearbyFacilities(f);
@@ -190,26 +204,34 @@ async function SourceNote({ f }: { f: Facility }) {
       {osm ? (
         <>
           Something wrong or missing?{" "}
+          <Link href={`/courts/${f.slug}/suggest`} className="underline">
+            Suggest an edit
+          </Link>
+          , or{" "}
           <a
             href={`https://www.openstreetmap.org/edit?${osm.osm_type}=${osm.osm_id}`}
             className="underline"
             target="_blank"
             rel="noreferrer"
           >
-            Fix it on OpenStreetMap
+            fix it on OpenStreetMap
           </a>{" "}
           and it will show up here after the next data refresh.
         </>
       ) : (
         <>
           Something wrong or missing?{" "}
+          <Link href={`/courts/${f.slug}/suggest`} className="underline">
+            Suggest an edit
+          </Link>
+          , or{" "}
           <a
             href={`https://www.openstreetmap.org/edit#map=18/${f.lat}/${f.lng}`}
             className="underline"
             target="_blank"
             rel="noreferrer"
           >
-            Fix it on OpenStreetMap
+            fix it on OpenStreetMap
           </a>
           .
         </>
@@ -229,6 +251,3 @@ function CourtSkeleton() {
   );
 }
 
-function capitalize(s: string) {
-  return s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
-}
