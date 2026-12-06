@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import CourtFinder, { type StartArea } from "@/components/CourtFinder";
+import CourtFinder, { type StartArea, type View } from "@/components/CourtFinder";
 import { usingSampleData } from "@/lib/data";
 import { ipLocation } from "@/lib/geo-ip";
 import { nearestPlace } from "@/lib/places";
@@ -35,17 +35,21 @@ function one(v: string | string[] | undefined): string | undefined {
  * The map always searches a circle around one place. It comes from the link:
  *   /courts?q=Providence%2C+RI&lat=41.82&lng=-71.41&r=5   a place and radius
  *   /courts?near=me                                         ask for location
+ *   add view=clubs to show only clubs and places you can join
  * and otherwise from the visitor's approximate (IP) location, if the host
  * provides one. With neither, the map asks where you play.
  */
 async function Finder({ searchParams }: { searchParams: PageProps<"/courts">["searchParams"] }) {
   const params = await searchParams;
   const sampleMode = usingSampleData();
+  const view: View = one(params.view) === "clubs" ? "clubs" : "courts";
 
   const r = Number(one(params.r));
   const radius: Radius = (RADIUS_CHOICES as readonly number[]).includes(r)
     ? (r as Radius)
-    : DEFAULT_RADIUS;
+    : view === "clubs"
+      ? 10
+      : DEFAULT_RADIUS;
 
   let start: StartArea | null = null;
   const lat = Number(one(params.lat));
@@ -69,7 +73,12 @@ async function Finder({ searchParams }: { searchParams: PageProps<"/courts">["se
       if (ip) {
         const label =
           ip.city && ip.region ? `${ip.city}, ${ip.region}` : nearestPlace(ip.lat, ip.lng)?.label;
-        start = { lat: ip.lat, lng: ip.lng, label: label ?? "you", approximate: true };
+        start = {
+          lat: ip.lat,
+          lng: ip.lng,
+          label: label ?? "you",
+          approximate: true,
+        };
       }
     }
   }
@@ -81,6 +90,7 @@ async function Finder({ searchParams }: { searchParams: PageProps<"/courts">["se
       fallbackView={USA}
       sampleMode={sampleMode}
       locateOnLoad={one(params.near) === "me"}
+      view={view}
     />
   );
 }

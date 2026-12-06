@@ -7,6 +7,7 @@ const CACHE = { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=
 
 // GET /api/facilities?lat=41.82&lng=-71.41&r=5&access=public,school
 //   Facilities within r miles (one of 1, 2, 5, 10, 25, 50), nearest first.
+//   Add view=clubs for places you can join (clubs, members-only, day pass).
 // GET /api/facilities?bbox=west,south,east,north&access=public,school
 //   Facilities in a box, biggest first.
 export async function GET(request: NextRequest) {
@@ -18,7 +19,8 @@ export async function GET(request: NextRequest) {
         .split(",")
         .filter((a) => (ALL_ACCESS as string[]).includes(a)) as Access[])
     : DEFAULT_ACCESS;
-  if (access.length === 0) return Response.json({ facilities: [], truncated: false });
+  const clubsOnly = params.get("view") === "clubs";
+  if (access.length === 0 && !clubsOnly) return Response.json({ facilities: [], truncated: false });
   const sortedAccess = [...access].sort();
 
   if (params.has("lat")) {
@@ -39,7 +41,12 @@ export async function GET(request: NextRequest) {
     }
     // Round the center (to about 100 m) so nearby searches share a cache entry.
     const round = (n: number) => Math.round(n * 1000) / 1000;
-    const result = await getFacilitiesNear({ lat: round(lat), lng: round(lng) }, r, sortedAccess);
+    const result = await getFacilitiesNear(
+      { lat: round(lat), lng: round(lng) },
+      r,
+      clubsOnly ? [] : sortedAccess,
+      clubsOnly,
+    );
     return Response.json(result, { headers: CACHE });
   }
 

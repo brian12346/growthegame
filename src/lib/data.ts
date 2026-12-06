@@ -20,9 +20,9 @@ import type {
 } from "./types";
 
 const SUMMARY_COLUMNS =
-  "id,slug,name,access,city,state,lat,lng,court_count,lighted_count";
+  "id,slug,name,access,city,state,lat,lng,court_count,lighted_count,play_policy";
 const DETAIL_COLUMNS =
-  "id,slug,name,access,category,operator,address,city,county,zip,state,lat,lng,court_count,lighted_count,indoor_count,surfaces,fee,reservation_url,website,phone,hours,play_policy,source,verified_at";
+  "id,slug,name,access,category,operator,address,city,county,zip,state,lat,lng,court_count,lighted_count,indoor_count,surfaces,fee,reservation_url,website,phone,hours,play_policy,logo_url,source,verified_at";
 
 /** Most facilities returned for one map view. */
 export const MAX_RESULTS = 1000;
@@ -50,9 +50,19 @@ function inBox(f: { lat: number; lng: number }, [w, s, e, n]: BBox) {
   return f.lat >= s && f.lat <= n && f.lng >= w && f.lng <= e;
 }
 
+/** Clubs, plus courts you need a membership or day pass for. */
+function isJoinable(f: { access: Access; play_policy?: string | null }): boolean {
+  return f.access === "club" || f.play_policy === "members_only" || f.play_policy === "day_pass";
+}
+
+/**
+ * Facilities in a box, biggest first. With `clubsOnly`, only places you can
+ * join (clubs and members-only or day-pass courts) and `access` is ignored.
+ */
 export async function getFacilitiesInBBox(
   bbox: BBox,
   access: Access[],
+  clubsOnly = false,
 ): Promise<FacilitySummary[]> {
   "use cache";
   cacheLife("hours");
@@ -60,21 +70,26 @@ export async function getFacilitiesInBBox(
   const supabase = db();
   if (!supabase) {
     return sampleFacilities
-      .filter((f) => inBox(f, bbox) && access.includes(f.access))
+      .filter((f) => inBox(f, bbox) && (clubsOnly ? isJoinable(f) : access.includes(f.access)))
       .sort((a, b) => b.court_count - a.court_count)
       .slice(0, MAX_RESULTS)
       .map(toSummary);
   }
 
   const [w, s, e, n] = bbox;
-  const { data, error } = await supabase
+  let query = supabase
     .from("facilities")
     .select(SUMMARY_COLUMNS)
     .gte("lat", s)
     .lte("lat", n)
     .gte("lng", w)
     .lte("lng", e)
-    .in("access", access)
+    // Rows merged into another facility are duplicates.
+    .is("merged_into", null);
+  query = clubsOnly
+    ? query.or("access.eq.club,play_policy.in.(members_only,day_pass)")
+    : query.in("access", access);
+  const { data, error } = await query
     .order("court_count", { ascending: false })
     .limit(MAX_RESULTS);
   if (error) throw new Error(`Loading courts failed: ${error.message}`);
@@ -90,8 +105,9 @@ export async function getFacilitiesNear(
   center: { lat: number; lng: number },
   radiusMiles: number,
   access: Access[],
+  clubsOnly = false,
 ): Promise<{ facilities: NearbyFacility[]; truncated: boolean }> {
-  const inBBox = await getFacilitiesInBBox(bboxAround(center, radiusMiles), access);
+  const inBBox = await getFacilitiesInBBox(bboxAround(center, radiusMiles), access, clubsOnly);
   const facilities = inBBox
     .map((f) => ({ ...f, miles: milesBetween(center, f) }))
     .filter((f) => f.miles <= radiusMiles)

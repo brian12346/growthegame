@@ -14,6 +14,7 @@ import {
   surfaceLabel,
 } from "@/lib/facility";
 import type { Facility, NearbyFacility } from "@/lib/types";
+import SiteMedia from "./SiteMedia";
 
 /**
  * The details for a facility, shown on the map as soon as it's clicked.
@@ -73,6 +74,7 @@ export default function FacilityPopup({
       aria-label={displayName(summary)}
       className="fixed inset-x-0 bottom-0 z-30 flex max-h-[75dvh] flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl md:absolute md:inset-x-auto md:top-3 md:bottom-auto md:left-3 md:max-h-[calc(100%-1.5rem)] md:w-96 md:rounded-2xl"
     >
+      <SiteMedia slug={summary.slug} name={displayName(summary)} />
       <div className="flex items-start gap-3 border-b border-gray-100 p-4">
         <span
           className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-full text-white shadow-sm"

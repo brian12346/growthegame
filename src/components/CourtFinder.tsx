@@ -13,6 +13,7 @@ import {
   courtCountLabel,
   displayName,
   formatMiles,
+  joinLabel,
   milesBetween,
   placeLine,
 } from "@/lib/facility";
@@ -40,7 +41,14 @@ interface Props {
   fallbackView: LatLng & { zoom: number };
   sampleMode: boolean;
   locateOnLoad?: boolean;
+  /** "clubs" opens the "Clubs to join" view. */
+  view?: View;
 }
+
+export type View = "courts" | "clubs";
+
+/** Quick picks for the clubs view, where most of our club data is so far. */
+const CLUB_CITIES = [{ label: "San Diego, CA", lat: 32.7157, lng: -117.1611 }];
 
 interface Place extends LatLng {
   label: string;
@@ -55,6 +63,7 @@ export default function CourtFinder({
   fallbackView,
   sampleMode,
   locateOnLoad = false,
+  view: startView = "courts",
 }: Props) {
   const router = useRouter();
   const [place, setPlace] = useState<Place | null>(
@@ -68,6 +77,8 @@ export default function CourtFinder({
   const [loading, setLoading] = useState(Boolean(start));
   const [error, setError] = useState<string | null>(null);
   const [access, setAccess] = useState<Access[]>(DEFAULT_ACCESS);
+  const [view, setView] = useState<View>(startView);
+  const clubs = view === "clubs";
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const [flyTo, setFlyTo] = useState<FlyTarget | null>(null);
@@ -95,9 +106,15 @@ export default function CourtFinder({
           r: String(radius),
           access: access.join(","),
         });
-        const res = await fetch(`/api/facilities?${q}`, { signal: controller.signal });
+        if (clubs) q.set("view", "clubs");
+        const res = await fetch(`/api/facilities?${q}`, {
+          signal: controller.signal,
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const body = (await res.json()) as { facilities: NearbyFacility[]; truncated: boolean };
+        const body = (await res.json()) as {
+          facilities: NearbyFacility[];
+          truncated: boolean;
+        };
         // Distances from the exact center (the server rounds it for caching).
         setFacilities(
           body.facilities
@@ -116,7 +133,7 @@ export default function CourtFinder({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [place, radius, access]);
+  }, [place, radius, access, clubs]);
 
   // Keep the address bar in step, so the search can be shared or bookmarked.
   useEffect(() => {
@@ -127,8 +144,9 @@ export default function CourtFinder({
       lng: place.lng.toFixed(4),
       r: String(radius),
     });
+    if (clubs) q.set("view", "clubs");
     window.history.replaceState(null, "", `/courts?${q}`);
-  }, [place, radius]);
+  }, [place, radius, clubs]);
 
   const selected = facilities.find((f) => f.id === selectedId) ?? null;
   const totalCourts = facilities.reduce((n, f) => n + f.court_count, 0);
@@ -203,6 +221,17 @@ export default function CourtFinder({
     }
   }
 
+  function switchView(next: View) {
+    if (next === view) return;
+    setView(next);
+    setSelectedId(null);
+    // Clubs are fewer and farther between, so look a bit wider for them.
+    if (next === "clubs" && radius < 10) {
+      setRadius(10);
+      setFitKey((k) => k + 1);
+    }
+  }
+
   function toggleAccess(a: Access) {
     setAccess((cur) => (cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a]));
   }
@@ -234,53 +263,70 @@ export default function CourtFinder({
             </button>
           </div>
 
+          <ViewToggle value={view} onChange={switchView} />
+
           <RadiusPicker value={radius} onChange={setRadius} />
 
-          <fieldset className="min-w-0">
-            <legend className="sr-only">Show courts by access</legend>
-            <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
-              {ALL_ACCESS.map((a) => {
-                const on = access.includes(a);
-                return (
-                  <button
-                    key={a}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => toggleAccess(a)}
-                    className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-                      on
-                        ? "border-ink bg-ink text-white"
-                        : "border-gray-300 bg-white text-gray-600 hover:border-gray-400"
-                    }`}
-                  >
-                    <span
-                      aria-hidden
-                      className="inline-block h-2.5 w-2.5 rounded-full ring-1 ring-white/60"
-                      style={{ background: ACCESS_COLORS[a] }}
-                    />
-                    {ACCESS_LABELS[a]}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
+          {clubs ? (
+            <p className="text-xs text-gray-600">
+              Clubs and courts you can join, buy a day pass for, or play as a member.
+            </p>
+          ) : (
+            <fieldset className="min-w-0">
+              <legend className="sr-only">Show courts by access</legend>
+              <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+                {ALL_ACCESS.map((a) => {
+                  const on = access.includes(a);
+                  return (
+                    <button
+                      key={a}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleAccess(a)}
+                      className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                        on
+                          ? "border-ink bg-ink text-white"
+                          : "border-gray-300 bg-white text-gray-600 hover:border-gray-400"
+                      }`}
+                    >
+                      <span
+                        aria-hidden
+                        className="inline-block h-2.5 w-2.5 rounded-full ring-1 ring-white/60"
+                        style={{ background: ACCESS_COLORS[a] }}
+                      />
+                      {ACCESS_LABELS[a]}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
         </div>
 
         <div className="border-b border-gray-100 px-4 py-2.5" aria-live="polite">
           {!place ? (
             <p className="text-sm text-gray-600">Search a city or zip to see courts nearby.</p>
           ) : loading ? (
-            <p className="text-sm text-gray-500">Finding courts within {radius} mi of {where}…</p>
+            <p className="text-sm text-gray-500">
+              Finding {clubs ? "clubs" : "courts"} within {radius} mi of {where}…
+            </p>
           ) : error ? (
             <p className="text-sm text-red-600">{error}</p>
           ) : (
             <>
               <p className="text-sm text-ink">
                 <span className="font-semibold">
-                  {facilities.length} {facilities.length === 1 ? "place" : "places"}
+                  {facilities.length}{" "}
+                  {clubs
+                    ? facilities.length === 1
+                      ? "club"
+                      : "clubs"
+                    : facilities.length === 1
+                      ? "place"
+                      : "places"}
                 </span>
-                {facilities.length > 0 && <> with {courtCountLabel(totalCourts)}</>} within{" "}
-                {radius} mi of <span className="font-semibold">{where}</span>
+                {facilities.length > 0 && <> with {courtCountLabel(totalCourts)}</>} within {radius}{" "}
+                mi of <span className="font-semibold">{where}</span>
               </p>
               {place.source === "ip" && (
                 <p className="mt-0.5 text-xs text-gray-500">
@@ -289,7 +335,8 @@ export default function CourtFinder({
               )}
               {truncated && (
                 <p className="mt-0.5 text-xs text-gray-500">
-                  Lots of courts here, so we&apos;re showing the biggest. Pick a smaller radius to see them all.
+                  Lots of courts here, so we&apos;re showing the biggest. Pick a smaller radius to
+                  see them all.
                 </p>
               )}
             </>
@@ -298,8 +345,22 @@ export default function CourtFinder({
 
         {place && !loading && !error && facilities.length === 0 && (
           <div className="px-4 py-6 text-sm text-gray-600">
-            <p>No courts on our map within {radius} miles yet.</p>
+            <p>
+              No {clubs ? "clubs" : "courts"} on our map within {radius} miles yet.
+              {clubs && " We're adding clubs city by city, starting with San Diego."}
+            </p>
             <div className="mt-3 flex flex-wrap gap-2">
+              {clubs &&
+                CLUB_CITIES.filter((c) => milesBetween(place, c) > radius).map((c) => (
+                  <button
+                    key={c.label}
+                    type="button"
+                    onClick={() => goTo({ ...c, source: "search" })}
+                    className="rounded-full border border-gray-300 px-3 py-1.5 font-medium hover:bg-gray-50"
+                  >
+                    See clubs in {c.label.split(",")[0]}
+                  </button>
+                ))}
               {radius < 50 && (
                 <button
                   type="button"
@@ -339,14 +400,18 @@ export default function CourtFinder({
               >
                 <CourtBadge f={f} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-ink">{displayName(f)}</span>
+                  <span className="block truncate text-sm font-semibold text-ink">
+                    {displayName(f)}
+                  </span>
                   <span className="block text-xs text-gray-600">
-                    {ACCESS_LABELS[f.access]}
+                    {clubs ? joinLabel(f) : ACCESS_LABELS[f.access]}
                     {f.lighted_count ? ` · ${f.lighted_count} lighted` : ""}
                     {f.city ? ` · ${placeLine(f)}` : ""}
                   </span>
                 </span>
-                <span className="shrink-0 text-xs font-medium text-gray-500">{formatMiles(f.miles)}</span>
+                <span className="shrink-0 text-xs font-medium text-gray-500">
+                  {formatMiles(f.miles)}
+                </span>
               </button>
             </li>
           ))}
@@ -370,7 +435,8 @@ export default function CourtFinder({
 
         {sampleMode && (
           <p className="border-t border-gray-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
-            Running with sample data (Rhode Island only). See the README to connect the full database.
+            Running with sample data (Rhode Island only). See the README to connect the full
+            database.
           </p>
         )}
       </aside>
@@ -400,7 +466,8 @@ export default function CourtFinder({
             <div className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-xl">
               <p className="font-display text-xl font-bold text-ink">Where do you want to play?</p>
               <p className="mt-1 text-sm text-gray-600">
-                Search a city or zip code, or use your location, and we&apos;ll show every court nearby.
+                Search a city or zip code, or use your location, and we&apos;ll show every{" "}
+                {clubs ? "club" : "court"} nearby.
               </p>
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                 <SearchBox onPick={onPick} />
@@ -412,6 +479,21 @@ export default function CourtFinder({
                   Near me
                 </button>
               </div>
+              {clubs && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-gray-500">Popular:</span>
+                  {CLUB_CITIES.map((c) => (
+                    <button
+                      key={c.label}
+                      type="button"
+                      onClick={() => goTo({ ...c, source: "search" })}
+                      className="rounded-full border border-gray-300 px-3 py-1 font-medium hover:bg-gray-50"
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -441,10 +523,34 @@ export default function CourtFinder({
 
         <Legend />
 
-        {selected && (
-          <FacilityPopup key={selected.id} summary={selected} onClose={closePopup} />
-        )}
+        {selected && <FacilityPopup key={selected.id} summary={selected} onClose={closePopup} />}
       </div>
+    </div>
+  );
+}
+
+/** Switch between every court and just the places you can join. */
+function ViewToggle({ value, onChange }: { value: View; onChange: (v: View) => void }) {
+  const options: { v: View; label: string }[] = [
+    { v: "courts", label: "All courts" },
+    { v: "clubs", label: "Clubs to join" },
+  ];
+  return (
+    <div role="radiogroup" aria-label="What to show" className="flex rounded-full bg-gray-100 p-1">
+      {options.map(({ v, label }) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={value === v}
+          onClick={() => onChange(v)}
+          className={`flex-1 rounded-full px-3 py-1.5 text-sm font-semibold transition ${
+            value === v ? "bg-white text-ink shadow-sm" : "text-gray-600 hover:text-ink"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   );
 }

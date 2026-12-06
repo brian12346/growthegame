@@ -76,6 +76,7 @@ export function toSummary(f: Facility): FacilitySummary {
     lng: f.lng,
     court_count: f.court_count,
     lighted_count: f.lighted_count,
+    play_policy: f.play_policy ?? null,
   };
 }
 
@@ -124,4 +125,12 @@ export function feeLabel(fee: string | null): string | null {
 export function surfaceLabel(surfaces: string[] | null): string | null {
   if (!surfaces?.length) return null;
   return surfaces.map((s) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ")).join(", ");
+}
+
+/** For the clubs view: how to get in. */
+export function joinLabel(f: Pick<Facility, "access" | "play_policy">): string {
+  if (f.play_policy === "day_pass") return "Day passes";
+  if (f.play_policy === "members_only") return "Members only";
+  if (f.play_policy === "free") return "Free to play";
+  return "Ask about membership";
 }
