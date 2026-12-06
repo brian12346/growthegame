@@ -39,7 +39,7 @@ export default function SiteFooter() {
       </div>
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-6xl px-6 py-4 text-xs text-white/50">
-          Open source under the Apache 2.0 license. Court data © OpenStreetMap contributors.
+          Open source under the Apache 2.0 license. Court data © OpenStreetMap contributors. Place names from GeoNames (CC BY 4.0).
         </p>
       </div>
     </footer>

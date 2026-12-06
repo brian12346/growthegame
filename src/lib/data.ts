@@ -6,7 +6,8 @@
 import { cacheLife } from "next/cache";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import sample from "../../data/sample-facilities.json";
-import { milesBetween, toSummary } from "./facility";
+import { bboxAround, milesBetween, toSummary } from "./facility";
+import { searchPlaces } from "./places";
 import type {
   Access,
   BBox,
@@ -14,14 +15,14 @@ import type {
   Facility,
   FacilityResult,
   FacilitySummary,
-  PlaceResult,
+  NearbyFacility,
   SearchResult,
 } from "./types";
 
 const SUMMARY_COLUMNS =
   "id,slug,name,access,city,state,lat,lng,court_count,lighted_count";
 const DETAIL_COLUMNS =
-  "id,slug,name,access,category,operator,address,city,county,zip,state,lat,lng,court_count,lighted_count,indoor_count,surfaces,fee,reservation_url,website,phone,source,verified_at";
+  "id,slug,name,access,category,operator,address,city,county,zip,state,lat,lng,court_count,lighted_count,indoor_count,surfaces,fee,reservation_url,website,phone,hours,play_policy,source,verified_at";
 
 /** Most facilities returned for one map view. */
 export const MAX_RESULTS = 1000;
@@ -80,6 +81,24 @@ export async function getFacilitiesInBBox(
   return data as FacilitySummary[];
 }
 
+/**
+ * Facilities within `radiusMiles` of a point, nearest first. `truncated` is
+ * true when the area holds more than MAX_RESULTS facilities and only the
+ * biggest came back.
+ */
+export async function getFacilitiesNear(
+  center: { lat: number; lng: number },
+  radiusMiles: number,
+  access: Access[],
+): Promise<{ facilities: NearbyFacility[]; truncated: boolean }> {
+  const inBBox = await getFacilitiesInBBox(bboxAround(center, radiusMiles), access);
+  const facilities = inBBox
+    .map((f) => ({ ...f, miles: milesBetween(center, f) }))
+    .filter((f) => f.miles <= radiusMiles)
+    .sort((a, b) => a.miles - b.miles);
+  return { facilities, truncated: inBBox.length >= MAX_RESULTS };
+}
+
 export async function getFacilityBySlug(slug: string): Promise<Facility | null> {
   "use cache";
   cacheLife("hours");
@@ -119,13 +138,14 @@ export async function getNearbyFacilities(
   "use cache";
   cacheLife("hours");
 
-  // Look roughly 15 miles around the court. Good enough until we add a
-  // PostGIS nearest-neighbor function.
-  const d = 0.22;
-  const nearby = await getFacilitiesInBBox(
-    [center.lng - d * 1.3, center.lat - d, center.lng + d * 1.3, center.lat + d],
-    ["public", "school", "club", "unknown"],
-  );
+  // Look 15 miles around the court. Good enough until we add a PostGIS
+  // nearest-neighbor function.
+  const nearby = await getFacilitiesInBBox(bboxAround(center, 15), [
+    "public",
+    "school",
+    "club",
+    "unknown",
+  ]);
   return nearby
     .filter((f) => f.id !== center.id)
     .map((f) => ({ ...f, miles: milesBetween(center, f) }))
@@ -165,73 +185,39 @@ export async function search(q: string): Promise<SearchResult[]> {
 
   const term = q.trim();
   if (term.length < 2) return [];
+  const places = searchPlaces(term, 5);
+  if (/^\d+$/.test(term)) return places;
 
   let rows: FacilitySummary[];
   const supabase = db();
   if (!supabase) {
     const t = term.toLowerCase();
     rows = sampleFacilities
-      .filter(
-        (f) =>
-          f.city?.toLowerCase().startsWith(t) ||
-          f.zip?.startsWith(t) ||
-          f.name?.toLowerCase().includes(t),
-      )
-      .slice(0, 300)
-      .map((f) => ({ ...toSummary(f), zip: f.zip }));
+      .filter((f) => f.name?.toLowerCase().includes(t))
+      .sort((a, b) => b.court_count - a.court_count)
+      .slice(0, 6)
+      .map(toSummary);
   } else {
     // Strip characters that have meaning in PostgREST filter syntax.
     const safe = term.replace(/[%,()*\\.:"']/g, " ").trim();
-    if (!safe) return [];
-    const isZip = /^\d{3,5}$/.test(safe);
-    const filter = isZip
-      ? `zip.like.${safe}*`
-      : `city.ilike.${safe}*,name.ilike.*${safe}*`;
+    if (!safe) return places;
     const { data, error } = await supabase
       .from("facilities")
-      .select(`${SUMMARY_COLUMNS},zip`)
-      .or(filter)
+      .select(SUMMARY_COLUMNS)
+      .ilike("name", `%${safe}%`)
       .order("court_count", { ascending: false })
-      .limit(300);
+      .limit(6);
     if (error) throw new Error(`Search failed: ${error.message}`);
     rows = data as FacilitySummary[];
   }
 
-  return [...groupPlaces(rows, term), ...pickFacilities(rows, term)];
+  // With many cities matching, keep room for courts.
+  return [...places.slice(0, rows.length ? 4 : 5), ...pickFacilities(rows)];
 }
 
-function groupPlaces(rows: FacilitySummary[], term: string): PlaceResult[] {
-  const t = term.toLowerCase();
-  const isZip = /^\d{3,5}$/.test(t);
-  const groups = new Map<string, FacilitySummary[]>();
-  for (const f of rows as (FacilitySummary & { zip?: string | null })[]) {
-    let key: string;
-    if (isZip) {
-      if (!f.zip?.startsWith(t)) continue;
-      key = `${f.zip} (${[f.city, f.state].filter(Boolean).join(", ")})`;
-    } else {
-      if (!f.city || !f.city.toLowerCase().startsWith(t)) continue;
-      key = `${f.city}, ${f.state}`;
-    }
-    groups.set(key, [...(groups.get(key) ?? []), f]);
-  }
-  return [...groups.entries()]
-    .sort((a, b) => b[1].length - a[1].length)
-    .slice(0, 4)
-    .map(([label, fs]) => ({
-      kind: "place",
-      label,
-      count: fs.length,
-      lat: fs.reduce((s, f) => s + f.lat, 0) / fs.length,
-      lng: fs.reduce((s, f) => s + f.lng, 0) / fs.length,
-    }));
-}
-
-function pickFacilities(rows: FacilitySummary[], term: string): FacilityResult[] {
-  const t = term.toLowerCase();
+function pickFacilities(rows: FacilitySummary[]): FacilityResult[] {
   return rows
-    .filter((f) => f.name?.toLowerCase().includes(t))
-    .slice(0, 6)
+    .filter((f) => f.name)
     .map((f) => ({
       kind: "facility",
       id: f.id,

@@ -7,17 +7,19 @@ interface Props {
   onPick: (result: SearchResult) => void;
   /** "lg" is the big hero version on the home page. */
   size?: "md" | "lg";
+  /** Text to start with, e.g. the place being shown. */
+  initialQuery?: string;
 }
 
-export default function SearchBox({ onPick, size = "md" }: Props) {
-  const [query, setQuery] = useState("");
+export default function SearchBox({ onPick, size = "md", initialQuery = "" }: Props) {
+  const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const listId = useId();
   const wrapper = useRef<HTMLDivElement>(null);
   // The text we put in the box after a pick; don't search for it again.
-  const picked = useRef<string | null>(null);
+  const picked = useRef<string | null>(initialQuery || null);
   const shown = query.trim().length >= 2 ? results : [];
 
   useEffect(() => {
@@ -128,10 +130,7 @@ export default function SearchBox({ onPick, size = "md" }: Props) {
                 <span>
                   <span aria-hidden>📍 </span>
                   {r.label}
-                  <span className="text-gray-500">
-                    {" "}
-                    · {r.count} {r.count === 1 ? "place" : "places"}
-                  </span>
+                  {r.sublabel && <span className="text-gray-500"> · {r.sublabel}</span>}
                 </span>
               ) : (
                 <span>

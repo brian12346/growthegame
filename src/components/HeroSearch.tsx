@@ -13,7 +13,12 @@ export default function HeroSearch() {
     if (r.kind === "facility") {
       router.push(`/courts/${r.slug}`);
     } else {
-      router.push(`/courts?lat=${r.lat.toFixed(4)}&lng=${r.lng.toFixed(4)}&z=12`);
+      const q = new URLSearchParams({
+        q: r.sublabel ? `${r.label} (${r.sublabel})` : r.label,
+        lat: r.lat.toFixed(4),
+        lng: r.lng.toFixed(4),
+      });
+      router.push(`/courts?${q}`);
     }
   }
 

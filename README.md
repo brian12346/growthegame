@@ -7,12 +7,15 @@ Court finding is live first; the other pieces are on the way.
 
 Logo, colors, type and voice live at [/brand](https://growthegame.tennis/brand).
 
-- **Find courts near me:** a map and list of courts around you, your city or a zip code.
+- **Find courts near me:** pick a city, zip code or your location and how far you'll go
+  (1 to 50 miles), and see every court in that circle on a map and a list, nearest first.
 - **Court pages:** number of courts, lights, surface, fees, booking links and directions.
 - **Hitting partners:** sign in, make a player profile, pick home courts and
   find players near you at your level. See [docs/player-accounts.md](docs/player-accounts.md).
 - **Open data:** court locations come from [OpenStreetMap](https://www.openstreetmap.org),
-  so anyone can fix a mistake at the source.
+  so anyone can fix a mistake at the source. Signed-in players can also suggest
+  edits (hours, how to book, lights…) or add missing courts for review.
+  See [docs/court-suggestions.md](docs/court-suggestions.md).
 
 Contributions are very welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 

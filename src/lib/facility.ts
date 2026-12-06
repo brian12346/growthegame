@@ -1,4 +1,4 @@
-import type { Access, Facility, FacilitySummary } from "./types";
+import type { Access, BBox, Facility, FacilitySummary } from "./types";
 
 export const ACCESS_LABELS: Record<Access, string> = {
   public: "Public",
@@ -81,4 +81,25 @@ export function toSummary(f: Facility): FacilitySummary {
 
 export function directionsUrl(f: Pick<Facility, "lat" | "lng">): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lng}`;
+}
+
+/** The box around a circle of `miles` radius, rounded outward so nearby searches share a cache entry. */
+export function bboxAround(c: { lat: number; lng: number }, miles: number): BBox {
+  const dLat = miles / 69;
+  const dLng = miles / (69 * Math.max(Math.cos((c.lat * Math.PI) / 180), 0.01));
+  const down = (n: number) => Math.floor(n * 100) / 100;
+  const up = (n: number) => Math.ceil(n * 100) / 100;
+  return [down(c.lng - dLng), down(c.lat - dLat), up(c.lng + dLng), up(c.lat + dLat)];
+}
+
+/** A circle as a GeoJSON polygon, for drawing the search radius. */
+export function circlePolygon(c: { lat: number; lng: number }, miles: number, steps = 96): GeoJSON.Feature<GeoJSON.Polygon> {
+  const coords: [number, number][] = [];
+  const dLat = miles / 69;
+  const dLng = miles / (69 * Math.max(Math.cos((c.lat * Math.PI) / 180), 0.01));
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * 2 * Math.PI;
+    coords.push([c.lng + dLng * Math.cos(a), c.lat + dLat * Math.sin(a)]);
+  }
+  return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [coords] } };
 }
