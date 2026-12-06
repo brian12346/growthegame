@@ -42,9 +42,17 @@ export default function PrivacyPage() {
           you like to play, when you&apos;re usually free, and an optional short bio.
         </li>
         <li>
-          <strong>Your home courts</strong>: up to five public courts you pick. We never
-          ask for or store your home address or your location. Partner search works by
-          finding players whose home courts are nearby.
+          <strong>Your home courts</strong>: up to five courts you pick, and whether
+          you play at each as a member, a guest, or because it&apos;s public. Other
+          players see these.
+        </li>
+        <li>
+          <strong>Your address, only if you add it</strong>. It&apos;s optional and only
+          you can see it. We send it once to the US Census Bureau&apos;s free address
+          lookup to turn it into a map point, and use that point to show courts and
+          players near you. If you choose to count your home as a playing spot, other
+          players see only your city and a distance rounded to the mile, never the
+          address. Clear the box on your profile to delete it.
         </li>
         <li>
           <strong>Hit requests and messages</strong> you send or receive. Only you and the

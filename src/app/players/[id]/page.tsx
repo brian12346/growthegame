@@ -5,8 +5,8 @@ import { Suspense } from "react";
 import AccountsOff from "@/components/players/AccountsOff";
 import { Avatar } from "@/components/players/PlayerCard";
 import { displayName } from "@/lib/facility";
-import { AVAILABILITY, PLAYS, REPORT_REASONS, ntrpLabel } from "@/lib/player-options";
-import { getHomeCourts, getProfile, requireUserId } from "@/lib/players";
+import { AVAILABILITY, COURT_ACCESS, PLAYS, REPORT_REASONS, ntrpLabel } from "@/lib/player-options";
+import { getHomeArea, getHomeCourts, getProfile, requireUserId } from "@/lib/players";
 import { accountsEnabled } from "@/lib/supabase-server";
 import { blockPlayer, reportPlayer } from "../actions";
 import { sendRequest } from "@/app/requests/actions";
@@ -44,11 +44,12 @@ async function Player({
   const sp = await searchParams;
 
   // Hidden, blocked and missing profiles all look the same: not found.
-  const [p, courts, myCourts, open] = await Promise.all([
+  const [p, courts, myCourts, open, homeArea] = await Promise.all([
     getProfile(id),
     getHomeCourts(id),
     getHomeCourts(me),
     id === me ? null : getOpenRequestWith(me, id),
+    getHomeArea(id),
   ]);
   if (!p) notFound();
   const mine = id === me;
@@ -81,8 +82,9 @@ async function Player({
         <div className="flex justify-between gap-4 px-4 py-3">
           <dt className="text-gray-500">Home courts</dt>
           <dd className="text-right">
+            {homeArea && <p className="mb-1 text-gray-700">Plays near home in {homeArea}</p>}
             {courts.length === 0 ? (
-              <span className="text-gray-400">None yet</span>
+              !homeArea && <span className="text-gray-400">None yet</span>
             ) : (
               <ul className="space-y-1">
                 {courts.map((c) => (
@@ -90,7 +92,10 @@ async function Player({
                     <Link href={`/courts/${c.slug}`} className="font-medium text-gray-900 hover:underline">
                       {displayName(c)}
                     </Link>
-                    <span className="text-gray-500"> · {c.city ?? c.state}</span>
+                    <span className="text-gray-500">
+                      {" "}· {c.city ?? c.state}
+                      {c.access && ` · ${COURT_ACCESS[c.access].toLowerCase()}`}
+                    </span>
                   </li>
                 ))}
               </ul>

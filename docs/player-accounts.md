@@ -15,14 +15,21 @@ home courts are near them.
 | Partner search, player pages, block and report | `src/app/players` |
 | Hit requests and messages | `src/app/requests`, `src/lib/requests.ts` |
 | "Players who play here" on court pages | `src/components/players/PlayersHere.tsx` |
-| Tables, security rules, search function | `supabase/migrations/*_player_profiles.sql` |
+| Tables, security rules, search function | `supabase/migrations/*_player_profiles.sql`, `*_home_court_details.sql` |
+| Home court picker (courts near you by name) | `src/components/players/HomeCourtPicker.tsx`, `/api/courts/near` |
 
 ### Privacy and safety rules (enforced in the database)
 
 - Only signed-in players can see other players. Search engines and anonymous
   visitors see nothing.
-- We never store where a player lives. Players pick public courts as home
-  courts, and partner search means "players whose home courts are near here".
+- Players pick home courts (and say if they're a member, guest, or it's a
+  public court). Partner search means "players whose home courts are near here".
+- A street address is optional and readable only by its owner
+  (`player_addresses`). It's geocoded once with the free US Census geocoder
+  (`src/lib/geocode.ts`). If the player ticks "I have a court at home, or I
+  play near home", `players_near_home()` counts it in partner search, but it
+  returns only the player id, their city and whole miles, never the address
+  or coordinates.
 - Emails stay in Supabase Auth and are never exposed by the API.
 - Blocking hides both players from each other everywhere, and the blocked
   player isn't told.

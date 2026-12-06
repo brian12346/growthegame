@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { addHomeCourtFromCourtPage, removeHomeCourt } from "@/app/profile/actions";
+import { COURT_ACCESS } from "@/lib/player-options";
 import { currentUserId, getHomeCourts, getPlayersAtFacility, getProfile } from "@/lib/players";
 import { accountsEnabled } from "@/lib/supabase-server";
 import PlayerCard from "./PlayerCard";
@@ -58,9 +59,19 @@ export default async function PlayersHere({ facilityId, slug }: { facilityId: nu
           <form action={addHomeCourtFromCourtPage}>
             <input type="hidden" name="facility_id" value={facilityId} />
             <input type="hidden" name="slug" value={slug} />
-            <button className="rounded-full border border-green-700 px-4 py-1.5 font-semibold text-green-800 hover:bg-green-50">
-              I play here: add as a home court
-            </button>
+            <p className="font-medium text-gray-800">Play here? Add it as a home court. How do you play here?</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {Object.entries(COURT_ACCESS).map(([value, label]) => (
+                <button
+                  key={value}
+                  name="access"
+                  value={value}
+                  className="rounded-full border border-green-700 px-4 py-2 font-semibold text-green-800 hover:bg-green-50"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </form>
         ) : null}
       </div>
@@ -70,7 +81,7 @@ export default async function PlayersHere({ facilityId, slug }: { facilityId: nu
 
 function Section({ children }: { children: React.ReactNode }) {
   return (
-    <section className="mt-10">
+    <section id="players" className="mt-10 scroll-mt-20">
       <h2 className="text-lg font-semibold">Players who play here</h2>
       <div className="mt-3">{children}</div>
     </section>

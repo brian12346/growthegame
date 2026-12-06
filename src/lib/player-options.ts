@@ -66,8 +66,17 @@ export interface Profile {
   avatar_url?: string | null;
 }
 
+/** How a player gets on a home court; helps work out booking rules later. */
+export const COURT_ACCESS = {
+  member: "Member",
+  guest: "Guest",
+  public: "Public court",
+} as const;
+export type CourtAccess = keyof typeof COURT_ACCESS;
+
 export interface HomeCourt {
   facility_id: number;
+  access: CourtAccess | null;
   name: string | null;
   slug: string;
   city: string | null;
@@ -86,7 +95,9 @@ export interface PlayerCard {
   avatar_path: string | null;
   avatar_url?: string | null;
   court_name: string | null;
-  court_slug: string;
+  court_slug: string | null;
   court_city: string | null;
   miles: number;
+  /** Matched by the player's home spot (their private address), not a court. */
+  near_home?: boolean;
 }
